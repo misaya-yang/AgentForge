@@ -1,8 +1,20 @@
-# AI Gateway / AgentForge
+# AgentForge AI Gateway
 
-Enterprise AI gateway, Assistant and knowledge platform. Platform services and operational
-tools are Rust; the console is React/TypeScript. An optional Python user-code sandbox is
-retained for scientific workloads.
+AgentForge brings model access, an assistant runtime, and document retrieval into one platform. The gateway, knowledge service, and workers are written in Rust. The React and TypeScript console is the browser interface for the stack.
+
+[Deployment guide](DEPLOY.md) · [Operator guide](docs/deployment/operator-guide.md) · [Contributing](CONTRIBUTING.md)
+
+## Start with the environment preflight
+
+From the repository root, with Docker, Docker Compose v2, Make, curl and OpenSSL installed:
+
+```sh
+make doctor
+```
+
+For a release installation, follow [DEPLOY.md](DEPLOY.md) and the [operator guide](docs/deployment/operator-guide.md). Deployment also uses the repository’s native `platform-tools` command and TLS configuration; a successful environment preflight alone does not complete setup.
+
+The console is served at `http://localhost:8081` in the documented release configuration. Full product acceptance for the current source revision is in progress; the [acceptance records](reports/native-current-acceptance-20261016/) document the checks and remaining work.
 
 ## Rust source
 
