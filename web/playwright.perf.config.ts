@@ -5,5 +5,6 @@ import config from "./playwright.opensource.config";
 if (!process.env.E2E_BASE_URL) throw new Error("Set E2E_BASE_URL to an existing production frontend");
 // defineConfig merges and keeps an inherited webServer when the override is
 // undefined, so drop it from the base explicitly.
-const { webServer: _webServer, ...base } = config;
+const base = { ...config };
+delete base.webServer;
 export default defineConfig(base, { workers: 1, retries: 0, reporter: [["list"]] });
