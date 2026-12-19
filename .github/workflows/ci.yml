@@ -571,6 +571,9 @@ jobs:
           mkdir -p tmp/gate-evidence
           make gateway-unit-gate 2>&1 | tee tmp/gate-evidence/gateway-unit-gate.log
 
+      - name: Run offline model onboarding compatibility matrix
+        run: make model-onboarding-matrix 2>&1 | tee tmp/gate-evidence/model-onboarding-matrix.log
+
       - name: Upload Gateway unit evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

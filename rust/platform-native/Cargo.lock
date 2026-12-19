@@ -659,6 +659,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-platform-provider-mock"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "futures-core",
+ "futures-util",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "ai-platform-python-compat"
 version = "0.1.0"
 dependencies = [
@@ -756,12 +773,15 @@ name = "ai-platform-tools"
 version = "0.1.0"
 dependencies = [
  "ai-platform-capability-contract",
+ "ai-platform-gateway-foundation",
+ "ai-platform-provider-mock",
  "ai-platform-service-primitives",
  "base64 0.22.1",
  "chrono",
  "dotenvy",
  "ed25519-dalek",
  "flate2",
+ "futures-util",
  "globset",
  "hmac",
  "jsonschema",

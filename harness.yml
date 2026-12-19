@@ -198,6 +198,9 @@ commands:
   loc_no_growth_gate:
     make: loc-no-growth-gate
     purpose: Oversized files never grow; new files stay under the LOC thresholds.
+  model_onboarding_matrix:
+    make: model-onboarding-matrix
+    purpose: Offline single-task model onboarding compatibility matrix (mock and sanitized cassette replay) across chat_completions, responses_v1, and anthropic_messages.
   gateway_unit_gate:
     make: gateway-unit-gate
     purpose: Offline Gateway unit suites.
@@ -656,6 +659,17 @@ gates:
     timeout: 5
     evidence: tmp/gate-evidence/loc-no-growth.json
     ci_job: architecture-gates
+  model_onboarding_matrix:
+    make: model-onboarding-matrix
+    purpose: Offline single-task model onboarding compatibility matrix (mock + sanitized cassette replay) across chat_completions, responses_v1, and anthropic_messages.
+    triggers: ["rust/platform-native/crates/platform-provider-mock/**", "rust/platform-native/crates/platform-tools/src/onboarding_matrix/**", "tests/fixtures/provider-cassettes/**"]
+    tier: L1
+    required_on: [change, release]
+    resource: offline
+    skip: never
+    timeout: 15
+    evidence: tmp/gate-evidence/model-onboarding-matrix-replay.json
+    ci_job: gateway-units
 
 # -- Workspace hygiene --------------------------------------------------------
 # Agents drop test files and screenshots wherever they happen to be standing.

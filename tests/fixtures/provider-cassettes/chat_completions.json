@@ -1,0 +1,628 @@
+{
+  "schema": "agentforge-provider-cassette/v1",
+  "schema_version": 1,
+  "provider_id": "openai",
+  "model_id": "gpt-4o-mini",
+  "wire_protocol": "chat_completions",
+  "recorded_at": "2026-12-19T11:48:14.787241893+00:00",
+  "entries": [
+    {
+      "sequence": 0,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "168",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Verify deterministic streaming onboarding output."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-0"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Streaming \"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"onboarding\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" verificat\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ion comple\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"te.\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: {\"id\":\"mock-chat_completions-0\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":40,\"completion_tokens\":14,\"total_tokens\":54}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 1,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "337",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_weather for Shanghai in celsius."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_weather",
+                "description": "Lookup city weather",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-1"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_weather_1\",\"type\":\"function\",\"function\":{\"name\":\"lookup_weather\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"city\\\":\"}}]},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\"Shangha\"}}]},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"i\\\",\\\"unit\"}}]},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"\\\":\\\"celsi\"}}]},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"us\\\"}\"}}]},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-1\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}],\"usage\":{\"prompt_tokens\":48,\"completion_tokens\":20,\"total_tokens\":68}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 2,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "382",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Tool lookup_weather result: {\"city\":\"Shanghai\",\"temp_c\":22,\"condition\":\"sunny\"}"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_weather",
+                "description": "Lookup city weather",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-2"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Tool result \"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"confirmed: S\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hanghai is 2\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"2C and sunny\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\".\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-2\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":64,\"completion_tokens\":18,\"total_tokens\":82}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 3,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "2181",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Compact this multi-turn context preserving COMPACT-MARKER-77: historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry "
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-3"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-3\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-3\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Compacted su\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-3\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"mmary retain\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-3\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ing COMPACT-\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-3\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"MARKER-77.\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-3\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":180,\"completion_tokens\":24,\"total_tokens\":204}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 4,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "212",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Compacted summary: Compacted summary retaining COMPACT-MARKER-77.\nWhat marker was preserved?"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-4"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-4\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-4\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Recalled mar\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-4\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ker: COMPACT\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "data: {\"id\":\"mock-chat_completions-4\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"-MARKER-77.\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: {\"id\":\"mock-chat_completions-4\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":52,\"completion_tokens\":12,\"total_tokens\":64}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 5,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "176",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Generate a long stream that will be cancelled mid-flight."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-5"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-5\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 6,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "164",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Verify transient HTTP 429/503 retry recovery."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-length": "104",
+          "content-type": "application/json",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "retry-after": "0"
+        },
+        "is_sse": false,
+        "json_body": {
+          "error": {
+            "type": "rate_limit_exceeded",
+            "code": "rate_limit_exceeded",
+            "message": "injected transient 429"
+          }
+        }
+      }
+    },
+    {
+      "sequence": 7,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "164",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Verify transient HTTP 429/503 retry recovery."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-7"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-7\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-7\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Transient er\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-7\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ror recovere\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-7\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"d after retr\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-7\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"y.\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-7\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":44,\"completion_tokens\":12,\"total_tokens\":56}}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 8,
+      "request": {
+        "method": "POST",
+        "path": "/v1/chat/completions",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "254",
+          "content-type": "application/json",
+          "host": "127.0.0.1:42531"
+        },
+        "body": {
+          "model": "gpt-4o-mini",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          },
+          "messages": [
+            {
+              "role": "user",
+              "content": "Resume session sess-57ff0be99bf946e9b0d0e1b99bc45f82 after restart with summary 'Preserved COMPACT-MARKER-77' and reply RECOVERY-OK-99."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-8"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 43,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Resumed sess\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ion from che\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ckpoint: REC\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"OVERY-OK-99 \"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"(COMPACT-MAR\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"KER-77).\"},\"finish_reason\":null}]}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: {\"id\":\"mock-chat_completions-8\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"gpt-4o-mini\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":46,\"completion_tokens\":16,\"total_tokens\":62}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "data: [DONE]\n\n"
+          }
+        ]
+      }
+    }
+  ]
+}

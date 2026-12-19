@@ -654,7 +654,7 @@ async function main() {
       token,
       summary.cancellation_session_id,
       cancellationPrompt,
-      { max_tokens: 8192, web_search_enabled: false },
+      { max_tokens: 8192, web_search_enabled: false, ...(modelId ? { model_id: modelId } : {}) },
       async ({ runId, sessionId, requestId }) => {
         summary.cancellation = {
           run_id: runId,
@@ -698,7 +698,7 @@ async function main() {
         token,
         summary.cancellation_session_id,
         "Continue after the cancelled turn. Reply with exactly RECOVERED.",
-        { web_search_enabled: false },
+        { web_search_enabled: false, ...(modelId ? { model_id: modelId } : {}) },
         "post_cancel_recovery",
       );
       const markerSeen = recovery.content.includes("RECOVERED");

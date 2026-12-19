@@ -1,7 +1,7 @@
 //! Finite authenticated deterministic OpenAI-compatible upstream. No provider I/O.
 use super::{Result, config::MockConfig, ensure, evidence, sha};
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
@@ -55,9 +55,15 @@ pub fn response(path: &str, body: &Value, c: &MockConfig) -> Result<Value> {
                     && body.get("stream") != Some(&Value::Bool(true)),
                 "mock_nonstream_messages_required",
             )?;
-            Ok(
-                json!({"id":"chatcmpl-deterministic-performance","object":"chat.completion","created":0,"model":c.model,"choices":[{"index":0,"message":{"role":"assistant","content":c.response_text},"finish_reason":"stop"}],"usage":{"prompt_tokens":32,"completion_tokens":8,"total_tokens":40}}),
+            let spec = ai_platform_provider_mock::MockResponseSpec::text(
+                c.model.clone(),
+                c.response_text.clone(),
             )
+            .with_usage(32, 8);
+            Ok(ai_platform_provider_mock::build_chat_completion_json(
+                &spec,
+                "chatcmpl-deterministic-performance",
+            ))
         }
         "/v1/embeddings" => {
             let inputs = match &body["input"] {
@@ -68,41 +74,18 @@ pub fn response(path: &str, body: &Value, c: &MockConfig) -> Result<Value> {
                     .collect::<std::result::Result<Vec<_>, _>>()?,
                 _ => return Err("mock_embedding_input".into()),
             };
-            ensure(
-                (1..=32).contains(&inputs.len()),
-                "mock_embedding_batch_budget",
-            )?;
-            let data = inputs
-                .iter()
-                .enumerate()
-                .map(|(index, input)| {
-                    let hash = sha(input.as_bytes());
-                    let mut vector = (0..c.embedding_dimensions)
-                        .map(|i| {
-                            let n = u8::from_str_radix(&hash[2 * (i % 32)..2 * (i % 32) + 2], 16)
-                                .unwrap_or(0);
-                            (n as f64 - 127.5) / 128.0
-                        })
-                        .collect::<Vec<_>>();
-                    let norm = vector.iter().map(|x| x * x).sum::<f64>().sqrt().max(1e-12);
-                    for n in &mut vector {
-                        *n /= norm;
-                    }
-                    json!({"index":index,"object":"embedding","embedding":vector})
-                })
-                .collect::<Vec<_>>();
-            Ok(
-                json!({"object":"list","data":data,"model":c.model,"usage":{"prompt_tokens":32*inputs.len(),"total_tokens":32*inputs.len()}}),
+            ai_platform_provider_mock::build_embeddings_json(
+                &inputs,
+                &c.model,
+                c.embedding_dimensions,
             )
+            .map_err(Into::into)
         }
         "/v1/rerank" => {
             let docs = body["documents"]
                 .as_array()
                 .ok_or("mock_rerank_documents")?;
-            ensure((1..=64).contains(&docs.len()), "mock_rerank_budget")?;
-            Ok(
-                json!({"id":"deterministic-rerank","results":docs.iter().enumerate().map(|(i,_)|json!({"index":i,"relevance_score":1.0/(i+1)as f64})).collect::<Vec<_>>(),"usage":{"total_tokens":32}}),
-            )
+            ai_platform_provider_mock::build_rerank_json(docs.len()).map_err(Into::into)
         }
         _ => Err("mock_route_rejected".into()),
     }
