@@ -35,7 +35,10 @@ use std::{
     fmt,
     future::Future,
     pin::Pin,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 use tokio::sync::{Mutex, oneshot};
@@ -587,8 +590,8 @@ pub trait UsageEventPublisher: Send + Sync {
     fn publish<'a>(&'a self, record: &'a UsageRecord) -> UsageFuture<'a, ()>;
 }
 /// Resolve a candidate only when the recorder has no immutable receipt yet.
-/// Called while the recorder lock is held. Implementations must not call back
-/// into that recorder; they must not mutate the record's bound dimensions.
+/// Called without holding the recorder state lock. Implementations must not
+/// mutate the record's bound dimensions.
 pub trait UsageSnapshotResolver: Send + Sync {
     fn resolve<'a>(&'a self, record: &'a UsageRecord) -> UsageFuture<'a, Value>;
 }
@@ -887,6 +890,7 @@ pub struct UncertainUsage {
 #[derive(Default)]
 struct RecorderState {
     buffer: Vec<UsageRecord>,
+    in_flight: HashMap<UsageIdentity, Value>,
     observations: HashMap<UsageIdentity, UsageRecord>,
     flushed_ids: HashSet<String>,
     flushed_identities: HashSet<UsageIdentity>,
@@ -935,9 +939,10 @@ pub struct UsageRecorder {
     persistence: Option<Arc<dyn UsagePersistence>>,
     config: RecorderConfig,
     state: Arc<Mutex<RecorderState>>,
+    flush_lock: Arc<Mutex<()>>,
     background: Arc<Mutex<Option<RunningFlush>>>,
     publisher: Option<Arc<dyn UsageEventPublisher>>,
-    publish_failed: Arc<Mutex<bool>>,
+    publish_failed: Arc<AtomicBool>,
 }
 impl UsageRecorder {
     pub fn new(persistence: Option<Arc<dyn UsagePersistence>>, config: RecorderConfig) -> Self {
@@ -945,9 +950,10 @@ impl UsageRecorder {
             persistence,
             config,
             state: Arc::new(Mutex::new(RecorderState::default())),
+            flush_lock: Arc::new(Mutex::new(())),
             background: Arc::new(Mutex::new(None)),
             publisher: None,
-            publish_failed: Arc::new(Mutex::new(false)),
+            publish_failed: Arc::new(AtomicBool::new(false)),
         }
     }
     pub fn with_publisher(mut self, publisher: Arc<dyn UsageEventPublisher>) -> Self {
@@ -988,9 +994,15 @@ impl UsageRecorder {
             .expect("owned usage recording task panicked")
     }
     async fn record_priced_owned(&self, mut record: UsageRecord) -> Option<FlushReport> {
-        let mut state = self.state.lock().await;
-        let report = self.enqueue_locked(&mut state, &mut record).await;
-        drop(state);
+        let should_flush = {
+            let mut state = self.state.lock().await;
+            self.enqueue_in_state(&mut state, &mut record)
+        };
+        let report = if should_flush {
+            Some(self.flush_owned().await)
+        } else {
+            None
+        };
         self.publish_record(&record).await;
         report
     }
@@ -1015,19 +1027,26 @@ impl UsageRecorder {
         mut record: UsageRecord,
         candidate: &Value,
     ) -> Result<Option<FlushReport>, UsageRecorderError> {
-        let mut state = self.state.lock().await;
-        let snapshot =
-            Self::selected_snapshot(&state, &record).unwrap_or_else(|| candidate.clone());
-        prepare_with_snapshot(&mut record, &snapshot)?;
-        let report = self.enqueue_locked(&mut state, &mut record).await;
-        drop(state);
+        let should_flush = {
+            let mut state = self.state.lock().await;
+            let snapshot =
+                Self::selected_snapshot(&state, &record).unwrap_or_else(|| candidate.clone());
+            prepare_with_snapshot(&mut record, &snapshot)?;
+            self.enqueue_in_state(&mut state, &mut record)
+        };
+        let report = if should_flush {
+            Some(self.flush_owned().await)
+        } else {
+            None
+        };
         self.publish_record(&record).await;
         Ok(report)
     }
     /// Like record_with_snapshot(), but do not perform mutable price lookup when
     /// a receipt already exists. Invalid existing receipts fail without fallback.
-    /// Dimensions must already be normalized. Resolving, preparing and enqueuing
-    /// are serialized together, and cancellation does not abandon owned work.
+    /// Dimensions must already be normalized. State lock is released across
+    /// resolution and re-checked before preparing/enqueuing to preserve first-receipt
+    /// immutability, and cancellation does not abandon owned work.
     pub async fn record_with_resolver(
         &self,
         record: UsageRecord,
@@ -1043,32 +1062,57 @@ impl UsageRecorder {
         mut record: UsageRecord,
         resolver: Arc<dyn UsageSnapshotResolver>,
     ) -> Result<Option<FlushReport>, UsageRecorderError> {
-        let mut state = self.state.lock().await;
-        let snapshot = match Self::selected_snapshot(&state, &record) {
-            Some(snapshot) => snapshot,
-            None => resolver.resolve(&record).await?,
+        let should_flush = {
+            let mut state = self.state.lock().await;
+            if let Some(snapshot) = Self::selected_snapshot(&state, &record) {
+                prepare_with_snapshot(&mut record, &snapshot)?;
+                self.enqueue_in_state(&mut state, &mut record)
+            } else {
+                drop(state);
+                let resolved = resolver.resolve(&record).await?;
+                let mut state = self.state.lock().await;
+                let snapshot = Self::selected_snapshot(&state, &record).unwrap_or(resolved);
+                prepare_with_snapshot(&mut record, &snapshot)?;
+                self.enqueue_in_state(&mut state, &mut record)
+            }
         };
-        prepare_with_snapshot(&mut record, &snapshot)?;
-        let report = self.enqueue_locked(&mut state, &mut record).await;
-        drop(state);
+        let report = if should_flush {
+            Some(self.flush_owned().await)
+        } else {
+            None
+        };
         self.publish_record(&record).await;
         Ok(report)
     }
     fn selected_snapshot(state: &RecorderState, record: &UsageRecord) -> Option<Value> {
         let identity = record.request_identity();
-        let prior = state.observations.get(&identity).or_else(|| {
-            if record.request_id.is_empty() {
-                None
-            } else {
-                state
-                    .buffer
-                    .iter()
-                    .find(|previous| previous.request_identity() == identity)
-            }
-        });
-        prior
+        state
+            .observations
+            .get(&identity)
             .and_then(|previous| previous.metadata.get("pricing_snapshot"))
             .filter(|value| !value.is_null())
+            .or_else(|| {
+                if record.request_id.is_empty() {
+                    None
+                } else {
+                    state
+                        .in_flight
+                        .get(&identity)
+                        .filter(|value| !value.is_null())
+                }
+            })
+            .or_else(|| {
+                if record.request_id.is_empty() {
+                    None
+                } else {
+                    state
+                        .buffer
+                        .iter()
+                        .find(|previous| previous.request_identity() == identity)
+                        .and_then(|previous| previous.metadata.get("pricing_snapshot"))
+                        .filter(|value| !value.is_null())
+                }
+            })
             .or_else(|| {
                 record
                     .metadata
@@ -1077,28 +1121,21 @@ impl UsageRecorder {
             })
             .cloned()
     }
-    async fn enqueue_locked(
-        &self,
-        state: &mut RecorderState,
-        record: &mut UsageRecord,
-    ) -> Option<FlushReport> {
+    fn enqueue_in_state(&self, state: &mut RecorderState, record: &mut UsageRecord) -> bool {
         if state.buffer.len().saturating_add(1) >= self.config.buffer_size
             && record.request_id.is_empty()
         {
             record.request_id = uuid::Uuid::new_v4().to_string();
         }
         state.buffer.push(record.clone());
-        if state.buffer.len() >= self.config.buffer_size {
-            Some(self.flush_locked(state).await)
-        } else {
-            None
-        }
+        state.buffer.len() >= self.config.buffer_size
     }
     async fn publish_record(&self, record: &UsageRecord) {
         if let Some(publisher) = &self.publisher {
-            let mut failed = self.publish_failed.lock().await;
-            if !*failed && publisher.publish(record).await.is_err() {
-                *failed = true;
+            if !self.publish_failed.load(Ordering::Acquire)
+                && publisher.publish(record).await.is_err()
+            {
+                self.publish_failed.store(true, Ordering::Release);
             }
         }
     }
@@ -1109,49 +1146,71 @@ impl UsageRecorder {
             .expect("owned usage flush task panicked")
     }
     async fn flush_owned(&self) -> FlushReport {
-        let mut state = self.state.lock().await;
-        self.flush_locked(&mut state).await
-    }
-    async fn flush_locked(&self, state: &mut RecorderState) -> FlushReport {
-        if state.buffer.is_empty() {
-            return FlushReport::default();
-        }
-        let mut records = std::mem::take(&mut state.buffer);
-        for record in &mut records {
-            if record.request_id.is_empty() {
-                record.request_id = uuid::Uuid::new_v4().to_string();
+        // Strict lock order: flush_lock -> state (never acquire flush_lock while holding state).
+        let _flush_guard = self.flush_lock.lock().await;
+        let (records, mut report, collapsed, database) = {
+            let mut state = self.state.lock().await;
+            if state.buffer.is_empty() {
+                return FlushReport::default();
             }
-        }
-        let mut records = coalesce_buffer(records);
-        let before = records.len();
-        records.retain(|record| state.advances(record));
-        let mut report = FlushReport {
-            attempted: records.len(),
-            skipped_duplicates: before - records.len(),
-            ..Default::default()
-        };
-        records.retain(|record| {
-            if let Some(uncertain) = state.uncertain.get_mut(&record.request_identity()) {
-                merge_idempotent_record(uncertain, record);
-                report.uncertain_records += 1;
-                false
-            } else {
-                true
+            let mut records = std::mem::take(&mut state.buffer);
+            for record in &mut records {
+                if record.request_id.is_empty() {
+                    record.request_id = uuid::Uuid::new_v4().to_string();
+                }
             }
-        });
-        report.attempted = records.len();
-        if records.is_empty() {
-            return report;
-        }
-        let Some(persistence) = &self.persistence else {
-            report.dropped = records.len();
-            return report;
+            let mut records = coalesce_buffer(records);
+            let before = records.len();
+            records.retain(|record| state.advances(record));
+            let mut report = FlushReport {
+                attempted: records.len(),
+                skipped_duplicates: before - records.len(),
+                ..Default::default()
+            };
+            records.retain(|record| {
+                if let Some(uncertain) = state.uncertain.get_mut(&record.request_identity()) {
+                    merge_idempotent_record(uncertain, record);
+                    report.uncertain_records += 1;
+                    false
+                } else {
+                    true
+                }
+            });
+            report.attempted = records.len();
+            if records.is_empty() {
+                return report;
+            }
+            if self.persistence.is_none() {
+                report.dropped = records.len();
+                return report;
+            }
+            for record in &records {
+                if !record.request_id.is_empty() {
+                    if let Some(snapshot) = record
+                        .metadata
+                        .get("pricing_snapshot")
+                        .filter(|value| !value.is_null())
+                    {
+                        state
+                            .in_flight
+                            .entry(record.request_identity())
+                            .or_insert_with(|| snapshot.clone());
+                    }
+                }
+            }
+            let collapsed = collapse_usage_records(&records);
+            let database: Vec<_> = collapsed.iter().map(|pair| pair.database.clone()).collect();
+            (records, report, collapsed, database)
         };
-        let collapsed = collapse_usage_records(&records);
-        let database: Vec<_> = collapsed.iter().map(|pair| pair.database.clone()).collect();
+        let persistence = self
+            .persistence
+            .as_ref()
+            .expect("persistence checked before releasing state");
         let rows = match persistence.upsert_raw(&database).await {
             Ok(rows) => rows,
             Err(error) => {
+                let mut state = self.state.lock().await;
+                state.in_flight.clear();
                 report.raw_error = Some(error.to_string());
                 if matches!(error, UsageRecorderError::CommitUncertain(_)) {
                     report.uncertain_records += records.len();
@@ -1164,7 +1223,9 @@ impl UsageRecorder {
                     <= self.config.buffer_size.saturating_mul(2)
                 {
                     report.requeued = records.len();
-                    state.buffer.extend(records);
+                    let mut requeued = records;
+                    requeued.append(&mut state.buffer);
+                    state.buffer = requeued;
                 } else {
                     report.dropped = records.len();
                 }
@@ -1177,46 +1238,51 @@ impl UsageRecorder {
             .map(PersistedUsage::identity)
             .collect();
         let mut accepted = vec![];
-        for pair in collapsed {
-            let identity = pair.database.identity();
-            let previous = state.remember(&pair.database);
-            if pair
-                .database
-                .metadata
-                .get("pricing_snapshot")
-                .and_then(|s| s.get("price_book_schema"))
-                .is_some()
-            {
-                // V2 stages derive their delta from a transactional durable
-                // checkpoint, including across restart/concurrent recorders.
-                let mut accounting = pair.database.clone();
-                stage_receipts::bind_observation(&mut accounting, &pair.database);
-                accepted.push(accounting);
-            } else if identity
-                .as_ref()
-                .is_none_or(|identity| inserted.contains(identity))
-            {
-                let mut accounting = pair.accounting;
-                stage_receipts::bind_observation(&mut accounting, &pair.database);
-                accepted.push(accounting);
-            } else if let Some(previous) = previous {
-                match accounting_adjustment(&pair.database, &previous) {
-                    Ok(Some(delta)) => accepted.push(delta),
-                    Ok(None) => {}
-                    Err(error) => {
-                        let recorded = persistence
-                            .reconcile(AccountingStage::DailyAggregates, &records, &error)
-                            .await
-                            .is_ok();
-                        report.stage_failures.push(StageFailure {
-                            stage: AccountingStage::DailyAggregates,
-                            error_type: error.kind().into(),
-                            error: error.to_string(),
-                            reconciliation_recorded: recorded,
-                        });
+        let mut adjustment_errors = vec![];
+        {
+            let mut state = self.state.lock().await;
+            for pair in collapsed {
+                let identity = pair.database.identity();
+                let previous = state.remember(&pair.database);
+                if pair
+                    .database
+                    .metadata
+                    .get("pricing_snapshot")
+                    .and_then(|s| s.get("price_book_schema"))
+                    .is_some()
+                {
+                    // V2 stages derive their delta from a transactional durable
+                    // checkpoint, including across restart/concurrent recorders.
+                    let mut accounting = pair.database.clone();
+                    stage_receipts::bind_observation(&mut accounting, &pair.database);
+                    accepted.push(accounting);
+                } else if identity
+                    .as_ref()
+                    .is_none_or(|identity| inserted.contains(identity))
+                {
+                    let mut accounting = pair.accounting;
+                    stage_receipts::bind_observation(&mut accounting, &pair.database);
+                    accepted.push(accounting);
+                } else if let Some(previous) = previous {
+                    match accounting_adjustment(&pair.database, &previous) {
+                        Ok(Some(delta)) => accepted.push(delta),
+                        Ok(None) => {}
+                        Err(error) => adjustment_errors.push(error),
                     }
                 }
             }
+        }
+        for error in adjustment_errors {
+            let recorded = persistence
+                .reconcile(AccountingStage::DailyAggregates, &records, &error)
+                .await
+                .is_ok();
+            report.stage_failures.push(StageFailure {
+                stage: AccountingStage::DailyAggregates,
+                error_type: error.kind().into(),
+                error: error.to_string(),
+                reconciliation_recorded: recorded,
+            });
         }
         report.accepted = accepted.len();
         if !accepted.is_empty() {
@@ -1244,7 +1310,11 @@ impl UsageRecorder {
                 }
             }
         }
-        state.completed(&records, self.config.flushed_ids_max);
+        {
+            let mut state = self.state.lock().await;
+            state.completed(&records, self.config.flushed_ids_max);
+            state.in_flight.clear();
+        }
         report
     }
     /// Starts at most one periodic worker. The first flush occurs after the full
