@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-native
         with:
-          packages: ai-platform-openapi
+          packages: ai-platform-tools ai-platform-openapi
       - name: Reject stale generated SDK artifacts
         run: ai-platform-openapi codegen --out sdk --check
       - name: Test generator contracts

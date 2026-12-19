@@ -1,7 +1,7 @@
 {
   "schema": "agentforge/generated-sdk/v2",
   "openapi": "3.2.0",
-  "source_sha256": "3b6faa6702365d3d234cb95b76a78c1cc6699f043e715859a043200a3fa100f1",
+  "source_sha256": "201deb46d238b86fe35172bc21e065e841e0fa619f996567e1b2d48211154c50",
   "operations": 638,
   "schema_models": 85,
   "stream_operations": [
