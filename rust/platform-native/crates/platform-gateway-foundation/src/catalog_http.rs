@@ -46,22 +46,38 @@
 //! AsyncClient.aclose(), Rust Drop does not await transport shutdown. Reqwest owns
 //! any runtime/DNS internals. No application task, pool or client is retained here.
 
-use crate::model_catalog_sync::{
-    CatalogHttp, CatalogHttpError, CatalogHttpFuture, CatalogRequest, CatalogResponse,
+use crate::{
+    model_catalog_sync::{
+        CatalogHttp, CatalogHttpError, CatalogHttpFuture, CatalogRequest, CatalogResponse,
+    },
+    provider_http_policy::{
+        pinned_client_builder, resolve_outbound_url, validate_provider_base_url,
+    },
+};
+use ai_platform_service_primitives::dns_policy::{
+    ConnectorDnsResolver, NativeConnectorDnsResolver,
 };
 use reqwest::{
-    Client, Url,
+    Url,
     header::{HeaderMap, HeaderName, HeaderValue},
 };
-use std::{fmt, time::Duration};
+use std::{fmt, sync::Arc, time::Duration};
 
 /// Inert, explicitly injected transport. Not installed into any live service.
-#[derive(Clone, Copy, Default)]
-pub struct ReqwestCatalogHttp;
+#[derive(Clone, Default)]
+pub struct ReqwestCatalogHttp {
+    resolver: Option<Arc<dyn ConnectorDnsResolver>>,
+}
 
 impl ReqwestCatalogHttp {
     pub const fn new() -> Self {
-        Self
+        Self { resolver: None }
+    }
+
+    pub fn with_dns_resolver(resolver: Arc<dyn ConnectorDnsResolver>) -> Self {
+        Self {
+            resolver: Some(resolver),
+        }
     }
 }
 
@@ -119,15 +135,13 @@ fn query_string(params: &[(String, String)]) -> String {
 }
 
 fn prepare(request: &CatalogRequest) -> Result<(Url, HeaderMap), CatalogHttpError> {
-    // The source collaborator is GET-only. Validate before constructing a client
-    // (which may inspect host configuration) and never format rejected inputs.
+    // The source collaborator is GET-only. Validate before DNS resolution or
+    // client construction and never format rejected inputs.
     if request.method != "GET" {
         return Err(CatalogHttpError::Transport);
     }
-    let mut url = Url::parse(&request.url).map_err(|_| CatalogHttpError::Transport)?;
-    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-        return Err(CatalogHttpError::Transport);
-    }
+    let mut url =
+        validate_provider_base_url(&request.url).map_err(|_| CatalogHttpError::Transport)?;
     let query = query_string(&request.params);
     url.set_query((!request.params.is_empty()).then_some(query.as_str()));
     let mut headers = HeaderMap::new();
@@ -145,17 +159,17 @@ impl CatalogHttp for ReqwestCatalogHttp {
     fn get(&self, request: CatalogRequest) -> CatalogHttpFuture<'_> {
         Box::pin(async move {
             let (url, headers) = prepare(&request)?;
+            let native = NativeConnectorDnsResolver;
+            let resolver: &dyn ConnectorDnsResolver = self.resolver.as_deref().unwrap_or(&native);
+            let target = resolve_outbound_url(url, resolver)
+                .await
+                .map_err(|_| CatalogHttpError::Transport)?;
             let timeout = Duration::from_secs(request.timeout_seconds);
-            let client = Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .retry(reqwest::retry::never())
-                .connect_timeout(timeout)
-                .read_timeout(timeout)
-                .connection_verbose(false)
+            let client = pinned_client_builder(&target, timeout)
                 .build()
                 .map_err(transport_error)?;
             let response = client
-                .get(url)
+                .get(target.url)
                 .headers(headers)
                 .send()
                 .await
@@ -169,4 +183,3 @@ impl CatalogHttp for ReqwestCatalogHttp {
         })
     }
 }
-

@@ -548,6 +548,14 @@ pub fn validate_provider_body(
     schema: ProviderBodySchema,
     input: &Value,
 ) -> ApiResult<ProviderAdminBody> {
+    validate_provider_body_fields(schema, input, true)
+}
+
+fn validate_provider_body_fields(
+    schema: ProviderBodySchema,
+    input: &Value,
+    enforce_base_url_policy: bool,
+) -> ApiResult<ProviderAdminBody> {
     let Some(object) = input.as_object() else {
         return Err(ProviderAdminError::http(
             422,
@@ -605,6 +613,42 @@ pub fn validate_provider_body(
         match object.get(name) {
             Some(input) => match field_value(name, input, kind, nullable) {
                 Ok(value) => {
+                    if enforce_base_url_policy
+                        && name == "base_url"
+                        && let Some(raw) = value.as_str()
+                    {
+                        let trimmed = raw.trim_matches(python_whitespace);
+                        if !trimmed.is_empty()
+                            && let Err(err) =
+                                crate::provider_http_policy::validate_provider_base_url(trimmed)
+                        {
+                            let (redacted_input, msg) = match err {
+                                crate::provider_http_policy::OutboundUrlError::UserinfoNotAllowed => {
+                                    (
+                                        Value::String("<redacted>".into()),
+                                        "base_url must not contain userinfo".into(),
+                                    )
+                                }
+                                crate::provider_http_policy::OutboundUrlError::BlockedAddress => (
+                                    input.clone(),
+                                    "base_url must not target loopback, private, link-local, or reserved IP addresses".into(),
+                                ),
+                                crate::provider_http_policy::OutboundUrlError::InvalidUrl
+                                | crate::provider_http_policy::OutboundUrlError::DnsUnavailable => (
+                                    input.clone(),
+                                    "base_url must be a valid http or https URL".into(),
+                                ),
+                            };
+                            errors.push(validation_error(
+                                name,
+                                &redacted_input,
+                                "value_error",
+                                msg,
+                                None,
+                            ));
+                            continue;
+                        }
+                    }
                     values.insert(name.into(), value);
                 }
                 Err(error) => errors.push(error),
@@ -738,7 +782,7 @@ pub fn project_provider(value: &Value) -> ApiResult<Value> {
     if let Some(object) = public_input.as_object_mut() {
         object.remove("api_key");
     }
-    let mut base = validate_provider_body(ProviderBodySchema::Create, &public_input)
+    let mut base = validate_provider_body_fields(ProviderBodySchema::Create, &public_input, false)
         .map_err(|_| ProviderAdminError::Internal)?
         .values;
     base.remove("api_key");

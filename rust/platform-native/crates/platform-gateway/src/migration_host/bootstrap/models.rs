@@ -97,7 +97,7 @@ impl ModelServices {
             PgProviderDatabase::new(pools.data.clone(), pools.control.clone())
                 .map_err(|_| BootstrapError::Construction("provider_database"))?,
             NativeProviderCipher,
-            ReqwestProviderHttp,
+            ReqwestProviderHttp::new(),
             GoogleAuthAdapter(google),
             ExplicitEnvironment(environment),
             UtcProviderClock,
