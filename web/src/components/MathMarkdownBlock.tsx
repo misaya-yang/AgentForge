@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import ReactMarkdown, { defaultUrlTransform, type Options as MarkdownOptions } from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -19,7 +19,7 @@ function allowDataUrlTransform(url: string): string {
   return url.startsWith("data:image/") ? url : defaultUrlTransform(url);
 }
 
-export function MathMarkdownBlock({
+export const MathMarkdownBlock = memo(function MathMarkdownBlock({
   text,
   components,
 }: {
@@ -39,4 +39,4 @@ export function MathMarkdownBlock({
       {text}
     </ReactMarkdown>
   );
-}
+});

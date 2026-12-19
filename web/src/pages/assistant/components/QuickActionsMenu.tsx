@@ -56,6 +56,7 @@ export function QuickActionsMenu({
   const [showKBList, setShowKBList] = useState(false);
 
   const selectedKBCount = selectedDatasets.length;
+  const quickActionsLabel = t("assistant.addFilesAndSources", "Add files and sources");
 
   return (
     <Popover open={open} onOpenChange={(value) => {
@@ -73,7 +74,7 @@ export function QuickActionsMenu({
               : "hover:bg-[hsl(var(--assistant-surface-soft))] text-[hsl(var(--assistant-text-secondary))]"
           )}
           disabled={disabled}
-          aria-label={t("assistant.addFilesAndSources", "Add files and sources")}
+          aria-label={quickActionsLabel}
         >
           <motion.div
             animate={{ rotate: open ? 45 : 0 }}
@@ -84,6 +85,8 @@ export function QuickActionsMenu({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        role="dialog"
+        aria-label={quickActionsLabel}
         align="start"
         side="top"
         className="w-64 p-1.5 rounded-xl border-slate-200 dark:border-slate-700 shadow-xl"

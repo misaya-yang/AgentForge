@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 interface PopoverContextValue {
   open: boolean;
   setOpen: (open: boolean) => void;
+  contentId: string;
+  openedByKeyboardRef: React.RefObject<boolean>;
   // React 19: useRef<T>(null) yields RefObject<T | null>.
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   contentRef: React.RefObject<HTMLDivElement | null>;
@@ -21,6 +23,15 @@ function usePopoverContext() {
   return context;
 }
 
+const FOCUSABLE_SELECTOR = [
+  "button:not([disabled])",
+  "[href]",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
 interface PopoverProps {
   children: React.ReactNode;
   open?: boolean;
@@ -29,6 +40,8 @@ interface PopoverProps {
 
 const Popover = ({ children, open: controlledOpen, onOpenChange }: PopoverProps) => {
   const [internalOpen, setInternalOpen] = React.useState(false);
+  const contentId = React.useId();
+  const openedByKeyboardRef = React.useRef(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
 
@@ -43,7 +56,7 @@ const Popover = ({ children, open: controlledOpen, onOpenChange }: PopoverProps)
     [controlledOpen, onOpenChange]
   );
 
-  // Close on click outside
+  // Close on click outside and Escape (restoring focus to trigger on Escape)
   React.useEffect(() => {
     if (!open) return;
 
@@ -56,7 +69,11 @@ const Popover = ({ children, open: controlledOpen, onOpenChange }: PopoverProps)
     };
 
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
 
     // Use 'click' instead of 'mousedown' to allow onClick handlers to fire first
@@ -70,7 +87,9 @@ const Popover = ({ children, open: controlledOpen, onOpenChange }: PopoverProps)
   }, [open, setOpen]);
 
   return (
-    <PopoverContext.Provider value={{ open, setOpen, triggerRef, contentRef }}>
+    <PopoverContext.Provider
+      value={{ open, setOpen, contentId, openedByKeyboardRef, triggerRef, contentRef }}
+    >
       {children}
     </PopoverContext.Provider>
   );
@@ -83,7 +102,7 @@ interface PopoverTriggerProps {
 
 const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverTriggerProps>(
   ({ children, asChild }, ref) => {
-    const { open, setOpen, triggerRef } = usePopoverContext();
+    const { open, setOpen, contentId, openedByKeyboardRef, triggerRef } = usePopoverContext();
     const setTriggerNode = React.useCallback(
       (node: HTMLButtonElement | null) => {
         triggerRef.current = node;
@@ -99,11 +118,30 @@ const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverTriggerProps>(
     if (asChild && React.isValidElement(children)) {
       const childProps = children.props as {
         onClick?: (event: React.MouseEvent) => void;
+        onKeyDown?: (event: React.KeyboardEvent) => void;
+        onPointerDown?: (event: React.PointerEvent) => void;
+        "aria-haspopup"?: React.AriaAttributes["aria-haspopup"];
         ref?: React.Ref<HTMLButtonElement>;
       };
-      return React.cloneElement(children as React.ReactElement<typeof childProps>, {
+      return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
         ref: setTriggerNode,
+        "aria-expanded": open,
+        "aria-haspopup": childProps["aria-haspopup"] ?? "dialog",
+        "aria-controls": open ? contentId : undefined,
+        onPointerDown: (e: React.PointerEvent) => {
+          openedByKeyboardRef.current = false;
+          childProps.onPointerDown?.(e);
+        },
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === "Enter" || e.key === " ") {
+            openedByKeyboardRef.current = true;
+          }
+          childProps.onKeyDown?.(e);
+        },
         onClick: (e: React.MouseEvent) => {
+          if (e.detail === 0) {
+            openedByKeyboardRef.current = true;
+          }
           childProps.onClick?.(e);
           setOpen(!open);
         },
@@ -111,7 +149,27 @@ const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverTriggerProps>(
     }
 
     return (
-      <button ref={setTriggerNode} onClick={() => setOpen(!open)}>
+      <button
+        ref={setTriggerNode}
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-controls={open ? contentId : undefined}
+        onPointerDown={() => {
+          openedByKeyboardRef.current = false;
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            openedByKeyboardRef.current = true;
+          }
+        }}
+        onClick={(e) => {
+          if (e.detail === 0) {
+            openedByKeyboardRef.current = true;
+          }
+          setOpen(!open);
+        }}
+      >
         {children}
       </button>
     );
@@ -126,8 +184,8 @@ interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
-  ({ className, align = "center", side = "bottom", sideOffset = 8, children, ...props }, ref) => {
-    const { open, triggerRef, contentRef } = usePopoverContext();
+  ({ className, align = "center", side = "bottom", sideOffset = 8, children, tabIndex, ...props }, ref) => {
+    const { open, contentId, openedByKeyboardRef, triggerRef, contentRef } = usePopoverContext();
     const [position, setPosition] = React.useState({ top: 0, left: 0 });
 
     React.useEffect(() => {
@@ -160,10 +218,31 @@ const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
       setPosition({ top, left });
     }, [open, align, side, sideOffset, triggerRef, contentRef]);
 
+    // Move focus into portaled content when opened by keyboard
+    React.useEffect(() => {
+      if (!open || !openedByKeyboardRef.current) return;
+      openedByKeyboardRef.current = false;
+
+      const frame = requestAnimationFrame(() => {
+        const container = contentRef.current;
+        if (!container) return;
+        const firstFocusable = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+        if (firstFocusable) {
+          firstFocusable.focus();
+        } else {
+          container.focus();
+        }
+      });
+
+      return () => cancelAnimationFrame(frame);
+    }, [open, openedByKeyboardRef, contentRef]);
+
     if (!open) return null;
 
     return createPortal(
       <div
+        id={contentId}
+        tabIndex={tabIndex ?? -1}
         ref={(node) => {
           (contentRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
           if (typeof ref === "function") ref(node);

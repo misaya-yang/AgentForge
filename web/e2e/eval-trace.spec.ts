@@ -1390,3 +1390,48 @@ test("review queue reaches later API pages and blocks opposite concurrent decisi
   releasePatch?.();
   await expect(page.getByTestId("review-approve-pending-1")).toHaveCount(0);
 });
+
+test("Eval tabs retain a pending contract draft and JSONL file when navigating by keyboard", async ({ page }) => {
+  await installEvalHarness(page);
+  await page.goto("/eval?tab=assets", { waitUntil: "domcontentloaded" });
+  const workbench = page.getByRole("tablist").first();
+  const selected = workbench.getByRole("tab", { name: "Assets", exact: true });
+  await expect(selected).toHaveAttribute("tabindex", "0");
+  for (const tab of await workbench.getByRole("tab").all()) {
+    const isSelected = (await tab.getAttribute("aria-selected")) === "true";
+    await expect(tab).toHaveAttribute("tabindex", isSelected ? "0" : "-1");
+    const controlled = await tab.getAttribute("aria-controls");
+    expect(controlled).toBeTruthy();
+    const panel = page.locator('[id="' + controlled + '"]');
+    await expect(panel).toHaveCount(1);
+    if (isSelected) await expect(panel).toBeVisible();
+    else await expect(panel).toBeHidden();
+  }
+
+  const goldenSets = page.getByRole("tab", { name: "Golden Sets", exact: true });
+  const evaluators = page.getByRole("tab", { name: "Evaluators", exact: true });
+  const contract = page.locator(".eval-field").filter({ hasText: /case id/i }).getByRole("textbox").last();
+  await contract.fill("keep-this-unsaved-contract");
+  const importPanel = page.getByTestId("golden-jsonl-import");
+  const goldenFixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../tests/fixtures/eval/golden/assistant_regression_v1.jsonl");
+  await importPanel.locator('input[type="file"]').setInputFiles(goldenFixture);
+  const passedValidation = importPanel.getByText(GOLDEN_FIXTURE_CASES + " case(s) passed validation");
+  await expect(passedValidation).toBeVisible();
+
+  await goldenSets.focus();
+  await goldenSets.press("ArrowRight");
+  await expect(evaluators).toBeFocused();
+  await expect(evaluators).toHaveAttribute("aria-selected", "true");
+  await expect(goldenSets).toHaveAttribute("tabindex", "-1");
+  await expect(importPanel).toBeHidden();
+  await evaluators.press("ArrowLeft");
+  await expect(goldenSets).toBeFocused();
+  await expect(contract).toHaveValue("keep-this-unsaved-contract");
+  await expect(passedValidation).toBeVisible();
+
+  // Check preservation across an outer pane switch too, not just adjacent subtabs.
+  await workbench.getByRole("tab", { name: "Overview", exact: true }).click();
+  await selected.click();
+  await expect(contract).toHaveValue("keep-this-unsaved-contract");
+  await expect(passedValidation).toBeVisible();
+});

@@ -9,7 +9,7 @@
  * - Consistent 600 char chunks like Alibaba Cloud
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -253,6 +253,7 @@ export function ChunkCard({
   const [showAllChildren, setShowAllChildren] = useState(false);
   // FIX: Move useState to top level to follow React Hooks rules
   const [contentExpanded, setContentExpanded] = useState(false);
+  const childrenPanelId = useId();
   
   const charCount = chunk.text?.length || 0;
   const tokenCount = estimateTokens(charCount);
@@ -392,10 +393,7 @@ export function ChunkCard({
       "hover:border-slate-300 dark:hover:border-slate-800"
     )}>
       {/* Parent Header */}
-      <div
-        className="flex items-center gap-4 px-4 py-3 bg-slate-50/80 dark:bg-slate-950/50 border-b border-border cursor-pointer"
-        onClick={() => setExpanded(!expanded)}
-      >
+      <div className="flex items-center gap-4 px-4 py-3 bg-slate-50/80 dark:bg-slate-950/50 border-b border-border">
         {selectable && (
           <Checkbox
             data-testid={`segment-select-${chunk.segment_id}`}
@@ -406,37 +404,45 @@ export function ChunkCard({
             aria-label={t("knowledge.segment.selectSegment")}
           />
         )}
-        <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-linear-to-br from-slate-600 to-slate-800 text-white font-bold text-sm shadow-xs">
-          {String(index).padStart(2, "0")}
-        </span>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={expanded && children.length > 0 ? childrenPanelId : undefined}
+          onClick={() => setExpanded(!expanded)}
+          className="flex flex-1 min-w-0 items-center gap-4 text-left cursor-pointer rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="inline-flex shrink-0 items-center justify-center w-10 h-10 rounded-lg bg-linear-to-br from-slate-600 to-slate-800 text-white font-bold text-sm shadow-xs">
+            {String(index).padStart(2, "0")}
+          </span>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-foreground">
-              {formatNumber(charCount + totalChildChars)} {t("knowledge.segment.chars")}
+          <span className="flex-1 min-w-0">
+            <span className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-foreground">
+                {formatNumber(charCount + totalChildChars)} {t("knowledge.segment.chars")}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                (~{estimateTokens(charCount + totalChildChars)} tokens)
+              </span>
+              {children.length > 0 && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                  {children.length} {t("knowledge.segment.childChunks")}
+                </span>
+              )}
+              {typeof chunk.hit_count === "number" && chunk.hit_count > 0 && (
+                <HitCountPill segmentId={chunk.segment_id} count={chunk.hit_count} />
+              )}
+              {chunk.enabled === false && <DisabledBadge />}
             </span>
-            <span className="text-xs text-muted-foreground">
-              (~{estimateTokens(charCount + totalChildChars)} tokens)
-            </span>
-            {children.length > 0 && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
-                {children.length} {t("knowledge.segment.childChunks")}
+
+            {/* Parent content preview */}
+            {chunk.summary && (
+              <span className="block text-xs text-muted-foreground mt-1 truncate">
+                {chunk.summary}
               </span>
             )}
-            {typeof chunk.hit_count === "number" && chunk.hit_count > 0 && (
-              <HitCountPill segmentId={chunk.segment_id} count={chunk.hit_count} />
-            )}
-            {chunk.enabled === false && <DisabledBadge />}
-          </div>
-          
-          {/* Parent content preview */}
-          {chunk.summary && (
-            <p className="text-xs text-muted-foreground mt-1 truncate">
-              {chunk.summary}
-            </p>
-          )}
-        </div>
-        
+          </span>
+        </button>
+
         <div className="ml-auto flex items-center gap-2">
           {(onEdit || onDelete || onToggleEnabled) && (
             <>
@@ -456,6 +462,7 @@ export function ChunkCard({
               )}
               {onEdit && (
                 <button
+                  type="button"
                   data-testid={`segment-edit-${chunk.segment_id}`}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -468,6 +475,7 @@ export function ChunkCard({
               )}
               {onDelete && (
                 <button
+                  type="button"
                   data-testid={`segment-delete-${chunk.segment_id}`}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -480,19 +488,26 @@ export function ChunkCard({
               )}
             </>
           )}
-          <button className="p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors">
-          {expanded ? (
-            <ChevronUp className="w-4 h-4 text-slate-500" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-slate-500" />
-          )}
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={expanded && children.length > 0 ? childrenPanelId : undefined}
+            aria-label={expanded ? t("knowledge.segment.collapse") : t("knowledge.segment.expand")}
+            onClick={() => setExpanded(!expanded)}
+            className="p-1.5 rounded-md hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {expanded ? (
+              <ChevronUp aria-hidden="true" className="w-4 h-4 text-slate-500" />
+            ) : (
+              <ChevronDown aria-hidden="true" className="w-4 h-4 text-slate-500" />
+            )}
           </button>
         </div>
       </div>
       
       {/* Children container */}
       {expanded && children.length > 0 && (
-        <div className="p-4 space-y-3 bg-slate-50/30 dark:bg-slate-950/30">
+        <div id={childrenPanelId} className="p-4 space-y-3 bg-slate-50/30 dark:bg-slate-950/30">
           {/* Section label */}
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
             <CornerDownRight className="w-3.5 h-3.5" />
