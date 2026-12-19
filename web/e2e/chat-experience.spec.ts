@@ -121,6 +121,80 @@ test("U-WEB-05 network flap resumes an already-started turn without duplicate te
   expect({ starts, interrupts, reads }).toEqual({ starts: 1, interrupts: 0, reads: 3 });
 });
 
+test("Assistant streaming recovers a changed image URL and preserves mixed GFM", async ({ page }) => {
+  await seedClientPrefs(page, { locale: "en-US" });
+  await installClientAuth(page, {
+    user_id: "e2e-streaming-markdown", email: "streaming-markdown@example.com", display_name: "Markdown Fixture",
+  });
+  await installAssistantHarness(page, async (route) => {
+    await route.fulfill({ status: 500, body: "expected controlled markdown stream" });
+  });
+  await page.route("**/stream-image-fixture/plot", (route) => route.fulfill({ status: 404, body: "not ready" }));
+  await page.route("**/stream-image-fixture/plot.svg", (route) => route.fulfill({
+    status: 200, contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>',
+  }));
+
+  const frames = wrapAssistantSseAsAgentV2(toSseBody([
+    { event_type: "run_started", data: { run_id: "e2e-turn", thread_id: "e2e-runtime-thread" } },
+    { event_type: "text_delta", data: "Formula $x$\n\n1. [x] Finished checklist\n\n~Obsolete~" },
+    { event_type: "text_delta", data: "\n\n![Streamed plot][plot]\n\n[plot]: /stream-image-fixture/plot" },
+    { event_type: "text_delta", data: ".svg" },
+    { event_type: "run_finished", data: { status: "succeeded" } },
+  ])).trim().split("\n\n");
+
+  await page.addInitScript((frames) => {
+    const nativeFetch = window.fetch.bind(window);
+    const fixture = window as typeof window & { advanceMarkdownFixture?: () => void };
+    window.fetch = async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+      if (!url.includes("/api/v2/agent/threads/") || !url.includes("/events")) return nativeFetch(input, init);
+      const encoder = new TextEncoder();
+      let next = 0;
+      return new Response(new ReadableStream({
+        start(controller) {
+          const emit = () => controller.enqueue(encoder.encode(frames[next++] + "\n\n"));
+          emit();
+          emit();
+          fixture.advanceMarkdownFixture = () => {
+            emit();
+            if (next === frames.length) {
+              delete fixture.advanceMarkdownFixture;
+              controller.close();
+            }
+          };
+        },
+      }), { headers: { "content-type": "text/event-stream" } });
+    };
+  }, frames);
+
+  await ensureAuthenticatedPage(page, "/assistant");
+  await page.locator("#" + ASSISTANT_COMPOSER_ID).fill("Render the controlled markdown turns");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const log = page.getByRole("log", { name: "Assistant conversation log" });
+  await expect(log.locator(".katex").first()).toBeVisible();
+  await expect(log.getByRole("checkbox")).toBeChecked();
+  await expect(log.locator("del")).toHaveText("Obsolete");
+
+  const advance = () => page.evaluate(() => {
+    const fixture = window as typeof window & { advanceMarkdownFixture?: () => void };
+    if (!fixture.advanceMarkdownFixture) throw new Error("stream fixture not ready");
+    fixture.advanceMarkdownFixture();
+  });
+  await advance();
+  const failedImage = log.getByText("Image failed to load");
+  await expect(failedImage).toBeVisible();
+  await advance();
+  const image = log.getByRole("img", { name: "Streamed plot" });
+  await expect(image).toHaveJSProperty("naturalWidth", 8);
+  await expect(failedImage).toBeHidden();
+  // Verify recovery during streaming, before the terminal renderer can remount.
+  await expect(page.getByRole("button", { name: "Stop generating" })).toBeVisible();
+  await advance();
+  await expect(page.getByRole("button", { name: "Stop generating" })).toBeHidden();
+  await expect(image).toHaveJSProperty("naturalWidth", 8);
+});
+
 // Controlled activity input, not a real provider/Worker throughput claim.
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   test(`R1 controlled 1000 activity events remain unique, scrollable and stoppable at ${viewport.width}px`, async ({ page }, testInfo) => {

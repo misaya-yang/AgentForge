@@ -145,32 +145,28 @@ test("StreamOutput uses stable index keys across streaming token updates", () =>
   assert.equal(frame3[0].props.components, frame4[0].props.components);
 });
 
-test("StreamOutput routes math per block while enabling useLatexCopy when any block has math", () => {
+test("StreamOutput routes math per block and preserves GFM in mixed messages", () => {
   const h = createStreamOutputHost();
   const message = [
     "Plain prose paragraph without formulas.",
     "| Col A | Col B |\n| --- | --- |\n| 1 | 2 |",
     "Inline math $E = mc^2$ in block two.",
-    "Another plain paragraph after math.",
+    "1. [x] Ordered checklist item after math.",
+    "~One-tilde deletion~",
   ].join("\n\n");
 
   const blocks = h.render(message, true);
-  assert.equal(blocks.length, 4);
+  assert.equal(blocks.length, 5);
   assert.deepEqual(
     blocks.map((el) => el.key),
-    [0, 1, 2, 3],
+    [0, 1, 2, 3, 4],
   );
 
-  // Block 0: plain MarkdownBlock (not wrapped in Suspense)
-  assert.notEqual(blocks[0].type, "Suspense");
-  // Block 1: GfmMarkdownBlock inside Suspense
-  assert.equal(blocks[1].type, "Suspense");
-  assert.equal(blocks[1].props.children.type, "GfmMarkdownBlock");
-  // Block 2: MathMarkdownBlock inside Suspense
-  assert.equal(blocks[2].type, "Suspense");
-  assert.equal(blocks[2].props.children.type, "MathMarkdownBlock");
-  // Block 3: plain MarkdownBlock (does NOT get forced into MathMarkdownBlock)
-  assert.notEqual(blocks[3].type, "Suspense");
+  // Only the math block needs KaTeX; every other block keeps GFM semantics.
+  assert.deepEqual(blocks.map((el) => el.props.children.type), [
+    "GfmMarkdownBlock", "GfmMarkdownBlock", "MathMarkdownBlock",
+    "GfmMarkdownBlock", "GfmMarkdownBlock",
+  ]);
 
   assert.equal(h.latexCopyCalls.at(-1), true);
 

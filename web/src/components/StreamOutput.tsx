@@ -68,7 +68,8 @@ const GfmMarkdownBlock = lazy(async () => {
 });
 const MARKDOWN_COMPONENTS = {
   img: ({ src, alt }: { src?: string; alt?: string }) => (
-    <MarkdownImage src={src} alt={alt} />
+    // Keep the block stable, but discard a stale error or blob when its URL changes.
+    <MarkdownImage key={src} src={src} alt={alt} />
   ),
   a: ({ href, children }: { href?: string; children?: ReactNode }) => (
     <MarkdownLink href={href}>{children}</MarkdownLink>
@@ -510,6 +511,8 @@ export const StreamOutput = memo(function StreamOutput({
     [markdownBlocks],
   );
   const hasMath = blockHasMath.some(Boolean);
+  // MathMarkdownBlock always includes GFM. Preserve GFM for the rest of a
+  // mixed message, including forms the cheap GFM detector does not cover.
   useLatexCopy(hasMath);
 
   if (!text) return null;
@@ -521,7 +524,7 @@ export const StreamOutput = memo(function StreamOutput({
           <Suspense key={index} fallback={<MarkdownBlock text={block} components={components} />}>
             <MathMarkdownBlock text={block} components={components} />
           </Suspense>
-        ) : needsGfmPlugin(block) ? (
+        ) : hasMath || needsGfmPlugin(block) ? (
           <Suspense key={index} fallback={<MarkdownBlock text={block} components={components} />}>
             <GfmMarkdownBlock text={block} components={components} />
           </Suspense>
