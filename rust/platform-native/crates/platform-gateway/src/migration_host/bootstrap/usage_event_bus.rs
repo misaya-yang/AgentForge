@@ -103,27 +103,25 @@ impl UsageBusPublisher {
             "payload":{"tenant_id":record.tenant_id,"user_id":record.user_id,"model":record.model,"provider":record.provider,"service_id":record.service_id,"assistant_id":record.assistant_id,"input_tokens":record.input_tokens,"output_tokens":record.output_tokens,"latency_ms":record.latency_ms,"first_token_ms":record.first_token_ms,"request_total_duration_ms":record.request_total_duration_ms,"error_type":record.error_type,"status":if record.status.is_empty(){"success"}else{&record.status},"request_type":if record.request_type.is_empty(){"chat"}else{&record.request_type},"timestamp":record.timestamp.timestamp_micros() as f64/1_000_000.0,"metadata":record.metadata}
         });
         let envelope = decode_envelope(envelope.to_string().as_bytes())?;
-        let result = async {
+        let mut connection = {
             let mut guard = self.connection.lock().await;
             if guard.is_none() {
                 *guard = Some(self.source.connect().await?);
             }
-            let connection = guard.as_mut().ok_or(EventError::Redis)?;
-            let _: String = redis::cmd("XADD")
-                .arg(STREAM)
-                .arg("MAXLEN")
-                .arg("~")
-                .arg(50_000)
-                .arg("*")
-                .arg("payload")
-                .arg(envelope.to_string())
-                .query_async(connection)
-                .await
-                .map_err(|_| EventError::Redis)?;
-            Ok(())
-        }
-        .await;
-        result
+            guard.as_ref().cloned().ok_or(EventError::Redis)?
+        };
+        let _: String = redis::cmd("XADD")
+            .arg(STREAM)
+            .arg("MAXLEN")
+            .arg("~")
+            .arg(50_000)
+            .arg("*")
+            .arg("payload")
+            .arg(envelope.to_string())
+            .query_async(&mut connection)
+            .await
+            .map_err(|_| EventError::Redis)?;
+        Ok(())
     }
     pub async fn close(&self) {
         self.connection.lock().await.take();
