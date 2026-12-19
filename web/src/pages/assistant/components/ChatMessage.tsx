@@ -358,6 +358,58 @@ function formatDurationLabel(ms: number): string {
   return `${m}m ${s}s`;
 }
 
+const LiveActivityPill = memo(function LiveActivityPill({
+  messageId,
+  createdAt,
+  runActive,
+  totalDurationMs,
+  steps,
+  streamingThinkingContent,
+  onOpenActivity,
+}: {
+  messageId: string;
+  createdAt?: string;
+  runActive: boolean;
+  totalDurationMs: number;
+  steps: number;
+  streamingThinkingContent?: string;
+  onOpenActivity: (messageId: string) => void;
+}) {
+  const { t } = useTranslation();
+  // Live-elapsed ticker for the pill subtitle while streaming. Kept local
+  // to the pill so ChatMessage and StreamOutput don't re-render every 500ms.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!runActive) return;
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [runActive]);
+
+  const createdMs = createdAt ? new Date(createdAt).getTime() : undefined;
+  const liveElapsed = runActive && createdMs ? Math.max(0, now - createdMs) : 0;
+  const effectiveMs = runActive
+    ? Math.max(totalDurationMs, liveElapsed)
+    : totalDurationMs;
+  const durationLabel = formatDurationLabel(effectiveMs);
+  const thinkingLabel = t("playground.activity.thinking", {
+    defaultValue: "Thinking",
+  });
+  const label = runActive
+    ? liveThinkingLabel(streamingThinkingContent, thinkingLabel)
+    : t("playground.activity.title", { defaultValue: "Activity" });
+
+  return (
+    <ActivityPill
+      steps={steps}
+      durationLabel={durationLabel}
+      running={runActive}
+      onOpen={() => onOpenActivity(messageId)}
+      variant="pill"
+      label={label}
+    />
+  );
+});
+
 export const ChatMessage = memo(function ChatMessage({
   message,
   sessionId,
@@ -369,15 +421,6 @@ export const ChatMessage = memo(function ChatMessage({
   const { openActivity, openSubagents } = useRightPanel();
   const outcome = isUser ? undefined : assistantOutcome(message);
   const [diagnosticCopied, setDiagnosticCopied] = useState(false);
-
-  // Live-elapsed ticker for the pill subtitle while streaming. Kept local
-  // to the pill so the panel doesn't re-render every 500ms.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!runActive) return;
-    const id = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, [runActive]);
 
   const timelineStepCount = isUser
     ? 0
@@ -453,33 +496,17 @@ export const ChatMessage = memo(function ChatMessage({
               Activity drawer. The drawer itself is mounted at page level
               (see AssistantPage) as a sibling to ArtifactsPanel, with a
               mutex enforced via RightPanelContext. */}
-          {hasActivity && (() => {
-            const createdMs = message.createdAt
-              ? new Date(message.createdAt).getTime()
-              : undefined;
-            const liveElapsed =
-              runActive && createdMs ? Math.max(0, now - createdMs) : 0;
-            const effectiveMs = runActive
-              ? Math.max(totalDurationMs, liveElapsed)
-              : totalDurationMs;
-            const durationLabel = formatDurationLabel(effectiveMs);
-            const thinkingLabel = t("playground.activity.thinking", {
-              defaultValue: "Thinking",
-            });
-            const label = runActive
-              ? liveThinkingLabel(message.streamingThinkingContent, thinkingLabel)
-              : t("playground.activity.title", { defaultValue: "Activity" });
-            return (
-              <ActivityPill
-                steps={timelineStepCount}
-                durationLabel={durationLabel}
-                running={runActive}
-                onOpen={() => openActivity(message.id)}
-                variant="pill"
-                label={label}
-              />
-            );
-          })()}
+          {hasActivity && (
+            <LiveActivityPill
+              messageId={message.id}
+              createdAt={message.createdAt}
+              runActive={runActive}
+              totalDurationMs={totalDurationMs}
+              steps={timelineStepCount}
+              streamingThinkingContent={message.streamingThinkingContent}
+              onOpenActivity={openActivity}
+            />
+          )}
 
           {!isUser && !hasTerminalActivity(message) && onToolApproval && (
             <Suspense fallback={null}>
