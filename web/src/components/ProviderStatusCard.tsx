@@ -861,26 +861,47 @@ export function ProviderStatusCard() {
           return (
             <div
               key={key}
-              onClick={on ? () => setSelected({ key, name: p.name }) : undefined}
               className="provider-row"
               style={{
+                position: "relative",
                 display: "grid", gridTemplateColumns: cols,
                 padding: pad, alignItems: "center",
                 borderBottom: isLast ? "none" : `1px solid ${c.divider}`,
                 fontSize: 12.5, color: c.textPrimary,
-                cursor: on ? "pointer" : "default",
                 transition: "background .12s",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <ProviderAvatar color={meta.color} letter={meta.letter} />
-                <span>
-                  <span style={{ display: "block", fontWeight: 500 }}>{p.name}</span>
-                  <span style={{ display: "block", marginTop: 2, color: c.textMuted, fontSize: 11 }}>
-                    {providerSourceLabel(p.sources, t)}
+              {on ? (
+                <button
+                  type="button"
+                  className="provider-row-trigger"
+                  onClick={() => setSelected({ key, name: p.name })}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 10,
+                    background: "transparent", border: "none", padding: 0,
+                    margin: 0, textAlign: "left", color: "inherit", font: "inherit",
+                    cursor: "pointer",
+                  }}
+                >
+                  <ProviderAvatar color={meta.color} letter={meta.letter} />
+                  <span>
+                    <span style={{ display: "block", fontWeight: 500 }}>{p.name}</span>
+                    <span style={{ display: "block", marginTop: 2, color: c.textMuted, fontSize: 11 }}>
+                      {providerSourceLabel(p.sources, t)}
+                    </span>
                   </span>
-                </span>
-              </div>
+                </button>
+              ) : (
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <ProviderAvatar color={meta.color} letter={meta.letter} />
+                  <span>
+                    <span style={{ display: "block", fontWeight: 500 }}>{p.name}</span>
+                    <span style={{ display: "block", marginTop: 2, color: c.textMuted, fontSize: 11 }}>
+                      {providerSourceLabel(p.sources, t)}
+                    </span>
+                  </span>
+                </div>
+              )}
               <span style={{
                 color: p.model_count > 0 ? c.textPrimary : c.textFaint,
                 fontFeatureSettings: '"tnum"',
@@ -919,9 +940,10 @@ export function ProviderStatusCard() {
               }}>
                 —
               </span>
-              <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+              <div className="provider-row-actions" style={{ position: "relative", zIndex: 1, display: "flex", gap: 6, justifyContent: "flex-end" }}>
                 {on && (
                   <button
+                    type="button"
                     onClick={(e) => { e.stopPropagation(); setSelected({ key, name: p.name }); }}
                     aria-label="trend"
                     style={rowBtn(c)}
@@ -932,6 +954,7 @@ export function ProviderStatusCard() {
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={(e) => { e.stopPropagation(); if (on) setSelected({ key, name: p.name }); }}
                   aria-label="more"
                   style={rowBtn(c)}
@@ -948,6 +971,8 @@ export function ProviderStatusCard() {
 
       <style>{`
         .provider-row:hover { background: ${c.innerBg}; }
+        .provider-row-trigger::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+        .provider-row-trigger:focus-visible { outline: 2px solid ${c.accent}; outline-offset: 2px; border-radius: 6px; }
       `}</style>
 
       <ProviderDetailModal

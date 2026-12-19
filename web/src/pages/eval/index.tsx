@@ -3,7 +3,7 @@ import { useProductFeedback } from "@/hooks/useProductFeedback";
 import { deferComponent } from "@/components/deferComponent";
 import { useAuthenticatedReadScope } from "@/hooks/useAuthenticatedReadScope";
 import { useEvalRunActions } from "./useEvalRunActions";
-import { Alert, Button, Descriptions, Input, InputNumber, Pagination, Progress, Space, Tabs } from "antd";
+import { Alert, Button, Descriptions, Input, InputNumber, Pagination, Progress, Space } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
@@ -17,8 +17,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -326,6 +326,98 @@ type ExampleActionOptions = {
   metadata?: Record<string, unknown>;
   expectedOutput?: Record<string, unknown>;
 };
+
+interface EvalTabItem {
+  key: string;
+  label: ReactNode;
+  children: ReactNode;
+}
+
+function EvalTabs({
+  className,
+  activeKey,
+  onChange,
+  items,
+}: {
+  className?: string;
+  activeKey: string;
+  onChange: (key: string) => void;
+  items: EvalTabItem[];
+}) {
+  const baseId = useId();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const visibleKey = (items.find((item) => item.key === activeKey) ?? items[0])?.key;
+  const [visitedKeys, setVisitedKeys] = useState<ReadonlySet<string>>(() => new Set(
+    visibleKey === undefined ? [] : [visibleKey]
+  ));
+  useEffect(() => {
+    if (visibleKey === undefined) return;
+    setVisitedKeys((keys) => keys.has(visibleKey) ? keys : new Set([...keys, visibleKey]));
+  }, [visibleKey]);
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % items.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + items.length) % items.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = items.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextItem = items[nextIndex];
+    if (nextItem) {
+      onChange(nextItem.key);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  return (
+    <div className={className ? `eval-tabs-shell ${className}` : "eval-tabs-shell"}>
+      <div className="eval-tabs-nav" role="tablist" aria-orientation="horizontal">
+        {items.map((item, index) => {
+          const isActive = item.key === visibleKey;
+          const tabId = `${baseId}-tab-${item.key}`;
+          const panelId = `${baseId}-panel-${item.key}`;
+          return (
+            <button
+              key={item.key}
+              ref={(node) => {
+                tabRefs.current[index] = node;
+              }}
+              type="button"
+              role="tab"
+              id={tabId}
+              tabIndex={isActive ? 0 : -1}
+              aria-selected={isActive}
+              aria-controls={panelId}
+              className={isActive ? "eval-tab-btn eval-tab-btn-active" : "eval-tab-btn"}
+              onClick={() => onChange(item.key)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+      {items.map((item) => {
+        const isActive = item.key === visibleKey;
+        return (
+          <div
+            key={item.key}
+            role="tabpanel"
+            id={`${baseId}-panel-${item.key}`}
+            aria-labelledby={`${baseId}-tab-${item.key}`}
+            hidden={!isActive}
+            tabIndex={0}
+            className="eval-tab-panel"
+          >
+            {/* Preserve drafts and import progress without mounting unseen panels. */}
+            {isActive || visitedKeys.has(item.key) ? item.children : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function EvalPage() {
   const { t } = useTranslation();
@@ -2150,7 +2242,7 @@ export function EvalPage() {
   );
 
   const runAndResultsTab = (
-    <Tabs
+    <EvalTabs
       className="eval-subtabs"
       activeKey={activeRunTab}
       onChange={(key) => {
@@ -2175,7 +2267,7 @@ export function EvalPage() {
   );
 
   const assetsTab = (
-    <Tabs
+    <EvalTabs
       className="eval-subtabs"
       activeKey={activeAssetsTab}
       onChange={setActiveAssetsTab}
@@ -2204,7 +2296,7 @@ export function EvalPage() {
         </div>
       </div>
 
-      <Tabs
+      <EvalTabs
         className="eval-tabs"
         activeKey={activeWorkbenchTab}
         onChange={handleWorkbenchTabChange}

@@ -367,40 +367,49 @@ function MCPTab({ isCurrent }: { isCurrent: () => boolean }) {
           {t("assistant.noMCPServers", "未配置 MCP 服务器")}
         </div>
       ) : (
-        servers.map((srv) => {
+        servers.map((srv, idx) => {
           const serverTools = tools.filter((t) => t.name.startsWith(`mcp_${srv.name}__`));
           const isExpanded = expandedServer === srv.name;
+          const toolsPanelId = `mcp-server-tools-${srv.name.replace(/[^a-zA-Z0-9_-]/g, "_")}-${idx}`;
 
           return (
             <div key={srv.name} className="rounded-lg border bg-card">
               {/* Server header */}
-              <div
-                className="flex items-center gap-3 p-3 cursor-pointer hover:bg-accent/20 transition-colors"
-                onClick={() => setExpandedServer(isExpanded ? null : srv.name)}
-              >
-                <div
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    srv.connected ? "bg-emerald-500" : "bg-red-400"
-                  }`}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">{srv.name}</span>
-                    <Badge variant={srv.connected ? "default" : "destructive"} className="text-[10px] px-1.5 py-0">
-                      {srv.connected
-                        ? t("assistant.mcpConnected", "已连接")
-                        : t("assistant.mcpDisconnected", "未连接")}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground truncate">{srv.description}</p>
-                </div>
-                <span className="text-xs text-muted-foreground shrink-0">
-                  {t("assistant.mcpTools", { count: srv.tool_count })}
-                </span>
+              <div className="relative flex items-center gap-3 p-3 hover:bg-accent/20 transition-colors">
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-controls={isExpanded && serverTools.length > 0 ? toolsPanelId : undefined}
+                  onClick={() => setExpandedServer(isExpanded ? null : srv.name)}
+                  className="flex flex-1 min-w-0 items-center gap-3 text-left cursor-pointer rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring after:absolute after:inset-0 after:content-['']"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                      srv.connected ? "bg-emerald-500" : "bg-red-400"
+                    }`}
+                  />
+                  <span className="flex-1 min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="font-medium text-sm">{srv.name}</span>
+                      <Badge variant={srv.connected ? "default" : "destructive"} className="text-[10px] px-1.5 py-0">
+                        {srv.connected
+                          ? t("assistant.mcpConnected", "已连接")
+                          : t("assistant.mcpDisconnected", "未连接")}
+                      </Badge>
+                    </span>
+                    <span className="block text-xs text-muted-foreground truncate">{srv.description}</span>
+                  </span>
+                  <span className="text-xs text-muted-foreground shrink-0">
+                    {t("assistant.mcpTools", { count: srv.tool_count })}
+                  </span>
+                </button>
                 <Button
+                  type="button"
                   size="icon"
                   variant="ghost"
-                  className="h-7 w-7"
+                  aria-label={t("common.refresh", "Refresh")}
+                  className="relative z-10 h-7 w-7"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleRefresh(srv.name);
@@ -414,13 +423,14 @@ function MCPTab({ isCurrent }: { isCurrent: () => boolean }) {
                   )}
                 </Button>
                 <ChevronDown
+                  aria-hidden="true"
                   className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
                 />
               </div>
 
               {/* Expanded tools list */}
               {isExpanded && serverTools.length > 0 && (
-                <div className="border-t px-3 pb-3 pt-2 space-y-1.5">
+                <div id={toolsPanelId} className="border-t px-3 pb-3 pt-2 space-y-1.5">
                   <p className="text-[11px] text-muted-foreground uppercase tracking-wide">
                     {t("assistant.availableTools", "可用工具")}
                   </p>
