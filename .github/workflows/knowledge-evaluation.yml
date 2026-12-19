@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup-native
         with:
-          packages: ai-platform-knowledge-ops
+          packages: ai-platform-tools ai-platform-knowledge-ops
       - name: Verify positive and negative promotion fixtures
         run: cargo test --locked --manifest-path rust/platform-native/Cargo.toml -p ai-platform-knowledge-ops --test knowledge_promotion
       - name: Build offline measurement gate
