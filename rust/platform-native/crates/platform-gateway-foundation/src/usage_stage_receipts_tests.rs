@@ -1,8 +1,10 @@
 use super::*;
 use crate::price_book::service::Publication;
 use crate::price_book::{Component, EffectiveRange, PriceEntry, PriceKey, Unit, token_snapshot};
-use sqlx::postgres::PgPoolOptions;
 use std::time::Instant;
+#[path = "usage_batch_test_db.rs"]
+mod fixture;
+use fixture::with_test_db;
 
 fn make_v2_snapshot(tenant: &str, provider: &str, model: &str) -> Value {
     let publication = Publication {
@@ -169,29 +171,9 @@ fn multi_row_checkpoint_and_billing_event_queries_parse_and_rewrite_in_append_st
     assert!(rewritten_be.contains("partition_ops.write_json('gateway.billing_events'"));
 }
 
-async fn setup_test_db() -> PgPool {
-    let url = std::env::var("AI_GATEWAY_TEST_DATABASE_URL")
-        .expect("AI_GATEWAY_TEST_DATABASE_URL must be set for live Postgres tests");
-    let pool = PgPoolOptions::new()
-        .max_connections(8)
-        .connect(&url)
-        .await
-        .expect("connect to test postgres");
-
-    sqlx::query("CREATE EXTENSION IF NOT EXISTS pg_stat_statements")
-        .execute(&pool)
-        .await
-        .unwrap();
-    sqlx::query("CREATE SCHEMA IF NOT EXISTS gateway")
-        .execute(&pool)
-        .await
-        .unwrap();
-    sqlx::query("DROP SCHEMA IF EXISTS partition_ops CASCADE")
-        .execute(&pool)
-        .await
-        .unwrap();
+async fn setup_test_schema(pool: &PgPool) {
     sqlx::query(
-        "CREATE TABLE IF NOT EXISTS gateway.price_book_v2_accounting_checkpoints (
+        "CREATE TABLE gateway.price_book_v2_accounting_checkpoints (
             tenant_id text NOT NULL,
             request_id text NOT NULL,
             service_id text NOT NULL,
@@ -202,11 +184,11 @@ async fn setup_test_db() -> PgPool {
             PRIMARY KEY (tenant_id, request_id, service_id, request_type, stage)
         )",
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
     sqlx::query(
-        "CREATE TABLE IF NOT EXISTS gateway.billing_events (
+        "CREATE TABLE gateway.billing_events (
             id bigserial PRIMARY KEY,
             event_id varchar(255) NOT NULL UNIQUE,
             request_id varchar(255) NOT NULL,
@@ -226,11 +208,11 @@ async fn setup_test_db() -> PgPool {
             created_at timestamptz NOT NULL DEFAULT now()
         )",
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
     sqlx::query(
-        "CREATE TABLE IF NOT EXISTS gateway.user_quotas (
+        "CREATE TABLE gateway.user_quotas (
             id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
             tenant_id varchar(64) NOT NULL,
             user_id varchar(64) NOT NULL,
@@ -242,11 +224,11 @@ async fn setup_test_db() -> PgPool {
             UNIQUE (tenant_id, user_id)
         )",
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
     sqlx::query(
-        "CREATE TABLE IF NOT EXISTS gateway.usage_daily_aggregates (
+        "CREATE TABLE gateway.usage_daily_aggregates (
             id bigserial PRIMARY KEY,
             tenant_id varchar(64) NOT NULL,
             user_id varchar(64),
@@ -265,11 +247,11 @@ async fn setup_test_db() -> PgPool {
             updated_at timestamptz DEFAULT now()
         )",
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
     sqlx::query(
-        "CREATE TABLE IF NOT EXISTS gateway.usage_hourly_aggregates (
+        "CREATE TABLE gateway.usage_hourly_aggregates (
             id bigserial PRIMARY KEY,
             tenant_id varchar(64) NOT NULL,
             user_id varchar(64),
@@ -289,26 +271,22 @@ async fn setup_test_db() -> PgPool {
             updated_at timestamptz DEFAULT now()
         )",
     )
-    .execute(&pool)
+    .execute(pool)
     .await
     .unwrap();
-    sqlx::query(
-        "TRUNCATE gateway.price_book_v2_accounting_checkpoints,
-                  gateway.billing_events,
-                  gateway.user_quotas,
-                  gateway.usage_daily_aggregates,
-                  gateway.usage_hourly_aggregates",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
-    pool
+}
+
+async fn enable_pg_stat_statements(pool: &PgPool) {
+    sqlx::query("CREATE EXTENSION pg_stat_statements WITH SCHEMA public")
+        .execute(pool)
+        .await
+        .expect("benchmark requires pg_stat_statements in shared_preload_libraries");
 }
 
 async fn count_pg_statements(pool: &PgPool) -> i64 {
     sqlx::query_scalar(
         "SELECT COALESCE(SUM(calls), 0)::bigint
-         FROM pg_stat_statements
+         FROM public.pg_stat_statements
          WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
            AND query NOT LIKE '%pg_stat_statements%'
            AND query NOT LIKE 'BEGIN%'
@@ -320,9 +298,13 @@ async fn count_pg_statements(pool: &PgPool) -> i64 {
 }
 
 #[tokio::test]
-#[ignore = "requires live PostgreSQL via AI_GATEWAY_TEST_DATABASE_URL"]
+#[ignore = "requires AI_GATEWAY_USAGE_BATCH_TEST_DISPOSABLE=1 and a disposable loopback admin URL"]
 async fn live_pg_benchmark_100_v2_records() {
-    let pool = setup_test_db().await;
+    with_test_db(live_pg_benchmark_100_v2_records_case).await;
+}
+
+async fn live_pg_benchmark_100_v2_records_case(pool: PgPool) {
+    enable_pg_stat_statements(&pool).await;
     let tenant = "bench-tenant";
     let snapshot = make_v2_snapshot(tenant, "openai", "gpt-bench");
     for u in 0..20 {
@@ -354,14 +336,11 @@ async fn live_pg_benchmark_100_v2_records() {
         AccountingStage::DailyAggregates,
         AccountingStage::HourlyAggregates,
     ] {
-        sqlx::query("SELECT pg_stat_statements_reset()")
-            .execute(&pool)
-            .await
-            .unwrap();
+        let before = count_pg_statements(&pool).await;
         let stage_start = Instant::now();
         persistence.post_write(stage, &records).await.unwrap();
         let elapsed = stage_start.elapsed();
-        let calls = count_pg_statements(&pool).await;
+        let calls = count_pg_statements(&pool).await - before;
         stage_stats.push((stage.name(), calls, elapsed));
     }
     let total_elapsed = start.elapsed();
@@ -391,9 +370,13 @@ async fn live_pg_benchmark_100_v2_records() {
 }
 
 #[tokio::test]
-#[ignore = "requires live PostgreSQL via AI_GATEWAY_TEST_DATABASE_URL"]
+#[ignore = "requires AI_GATEWAY_USAGE_BATCH_TEST_DISPOSABLE=1 and a disposable loopback admin URL"]
 async fn live_pg_regression_query_count_bounded_per_tenant() {
-    let pool = setup_test_db().await;
+    with_test_db(live_pg_regression_query_count_bounded_per_tenant_case).await;
+}
+
+async fn live_pg_regression_query_count_bounded_per_tenant_case(pool: PgPool) {
+    enable_pg_stat_statements(&pool).await;
     let tenant = "reg-tenant";
     let snapshot = make_v2_snapshot(tenant, "openai", "gpt-bench");
     for u in 0..50 {
@@ -419,15 +402,12 @@ async fn live_pg_regression_query_count_bounded_per_tenant() {
             )
         })
         .collect();
-    sqlx::query("SELECT pg_stat_statements_reset()")
-        .execute(&pool)
-        .await
-        .unwrap();
+    let before = count_pg_statements(&pool).await;
     persistence
         .post_write(AccountingStage::QuotaCounters, &small_batch)
         .await
         .unwrap();
-    let small_calls = count_pg_statements(&pool).await;
+    let small_calls = count_pg_statements(&pool).await - before;
 
     let large_batch: Vec<UsageRecord> = (0..100)
         .map(|i| {
@@ -441,15 +421,12 @@ async fn live_pg_regression_query_count_bounded_per_tenant() {
             )
         })
         .collect();
-    sqlx::query("SELECT pg_stat_statements_reset()")
-        .execute(&pool)
-        .await
-        .unwrap();
+    let before = count_pg_statements(&pool).await;
     persistence
         .post_write(AccountingStage::QuotaCounters, &large_batch)
         .await
         .unwrap();
-    let large_calls = count_pg_statements(&pool).await;
+    let large_calls = count_pg_statements(&pool).await - before;
 
     // 10x more records and 5x more users must execute the exact same O(1) number of SQL queries.
     assert_eq!(
@@ -463,9 +440,12 @@ async fn live_pg_regression_query_count_bounded_per_tenant() {
 }
 
 #[tokio::test]
-#[ignore = "requires live PostgreSQL via AI_GATEWAY_TEST_DATABASE_URL"]
+#[ignore = "requires AI_GATEWAY_USAGE_BATCH_TEST_DISPOSABLE=1 and a disposable loopback admin URL"]
 async fn live_pg_duplicate_identities_in_batch_and_concurrent_transactions() {
-    let pool = setup_test_db().await;
+    with_test_db(live_pg_duplicate_identities_in_batch_and_concurrent_transactions_case).await;
+}
+
+async fn live_pg_duplicate_identities_in_batch_and_concurrent_transactions_case(pool: PgPool) {
     let tenant = "dup-tenant";
     let snapshot = make_v2_snapshot(tenant, "openai", "gpt-bench");
     sqlx::query("INSERT INTO gateway.user_quotas(tenant_id, user_id) VALUES ($1, $2)")
@@ -549,9 +529,12 @@ async fn live_pg_duplicate_identities_in_batch_and_concurrent_transactions() {
 }
 
 #[tokio::test]
-#[ignore = "requires live PostgreSQL via AI_GATEWAY_TEST_DATABASE_URL"]
+#[ignore = "requires AI_GATEWAY_USAGE_BATCH_TEST_DISPOSABLE=1 and a disposable loopback admin URL"]
 async fn live_pg_legacy_v1_and_unkeyed_batch_with_collision_validation() {
-    let pool = setup_test_db().await;
+    with_test_db(live_pg_legacy_v1_and_unkeyed_batch_with_collision_validation_case).await;
+}
+
+async fn live_pg_legacy_v1_and_unkeyed_batch_with_collision_validation_case(pool: PgPool) {
     sqlx::query(
         "INSERT INTO gateway.user_quotas(tenant_id, user_id) VALUES ('t1','u1'),('t2','u2')",
     )
@@ -609,9 +592,12 @@ async fn live_pg_legacy_v1_and_unkeyed_batch_with_collision_validation() {
 }
 
 #[tokio::test]
-#[ignore = "requires live PostgreSQL via AI_GATEWAY_TEST_DATABASE_URL"]
+#[ignore = "requires AI_GATEWAY_USAGE_BATCH_TEST_DISPOSABLE=1 and a disposable loopback admin URL"]
 async fn live_pg_multi_tenant_append_store_enabled_path_enforces_tenant_binding() {
-    let pool = setup_test_db().await;
+    with_test_db(live_pg_multi_tenant_append_store_enabled_path_enforces_tenant_binding_case).await;
+}
+
+async fn live_pg_multi_tenant_append_store_enabled_path_enforces_tenant_binding_case(pool: PgPool) {
     // Install minimal partition_ops adapter functions that enforce current_setting('app.tenant_id', true)
     // matches every row's tenant_id inside write_json, proving per-tenant bind_tenant scoping.
     sqlx::query("CREATE SCHEMA partition_ops")
