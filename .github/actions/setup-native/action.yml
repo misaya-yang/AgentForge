@@ -13,6 +13,9 @@ inputs:
   nextest:
     description: Install the pinned nextest runner for the changed-crate gate
     default: 'false'
+  prepare-native-container:
+    description: Prepare the fenced Docker compiler and its public dependency cache on hosted Linux
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -58,3 +61,23 @@ runs:
     - name: Record observed capacity
       shell: bash
       run: platform-tools ci-capacity --evidence-out tmp/gate-evidence/ci-capacity.json
+    - name: Prepare native compiler container
+      if: inputs.prepare-native-container == 'true'
+      shell: bash
+      run: |
+        # The caller opts into Docker-backed gates on a disposable Linux runner.
+        [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux ]]
+        controller="$CARGO_TARGET_DIR/debug/platform-tools"
+        [[ "$controller" == /* && -f "$controller" && -x "$controller" ]]
+
+        # The launcher deliberately does not pull the base or search PATH.
+        docker pull rust:1.99.0-bookworm
+        scripts/new/native-container.sh prepare --lock-controller "$controller" --fetch
+
+        # Actions launches later Make steps with a new shell.
+        cache="${XDG_CACHE_HOME:-$HOME/.cache}/agentforge-native-launcher"
+        mkdir -p -- "$cache"
+        config=$(mktemp "$cache/.lock-controller.XXXXXX")
+        trap 'rm -f -- "$config"' EXIT
+        printf '%s\n' "$controller" > "$config"
+        mv -fT -- "$config" "$cache/lock-controller.path"

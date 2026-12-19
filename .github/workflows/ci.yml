@@ -220,6 +220,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-native
+        with:
+          prepare-native-container: 'true'
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -426,6 +428,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-native
+        with:
+          prepare-native-container: 'true'
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -564,6 +568,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-native
+        with:
+          prepare-native-container: 'true'
 
 
       - name: Run offline Gateway units
