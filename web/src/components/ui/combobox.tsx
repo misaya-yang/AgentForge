@@ -7,7 +7,7 @@
  */
 
 import * as React from "react";
-import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback, useId } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -64,6 +64,9 @@ export function Combobox({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const baseId = useId();
+  const listboxId = `${baseId}-listbox`;
+  const getOptionId = (index: number) => `${baseId}-option-${index}`;
 
   // Find selected option
   const selectedOption = useMemo(
@@ -97,9 +100,10 @@ export function Combobox({
 
   // Calculate dropdown position - use fixed positioning with viewport coordinates
   const updateDropdownPosition = useCallback(() => {
-    if (!triggerRef.current) return;
+    const anchor = containerRef.current ?? triggerRef.current;
+    if (!anchor) return;
 
-    const rect = triggerRef.current.getBoundingClientRect();
+    const rect = anchor.getBoundingClientRect();
     const viewportHeight = window.innerHeight;
     const spaceBelow = viewportHeight - rect.bottom;
     const spaceAbove = rect.top;
@@ -205,6 +209,7 @@ export function Combobox({
         e.preventDefault();
         setOpen(false);
         setSearchQuery("");
+        triggerRef.current?.focus();
         break;
       case "Tab":
         setOpen(false);
@@ -217,11 +222,13 @@ export function Combobox({
     onChange?.(option.value, option);
     setOpen(false);
     setSearchQuery("");
+    triggerRef.current?.focus();
   };
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     onChange?.("", undefined);
+    triggerRef.current?.focus();
   };
 
   // Default option renderer
@@ -268,6 +275,15 @@ export function Combobox({
     );
   };
 
+  const activeDescendantId =
+    open &&
+    !loading &&
+    filteredOptions.length > 0 &&
+    highlightedIndex >= 0 &&
+    highlightedIndex < filteredOptions.length
+      ? getOptionId(highlightedIndex)
+      : undefined;
+
   // Render dropdown using Portal with fixed positioning
   const renderDropdown = () => {
     if (!open) return null;
@@ -276,6 +292,7 @@ export function Combobox({
       <>
         {/* Backdrop - theme-aware semi-transparent overlay */}
         <div
+          aria-hidden="true"
           className="fixed inset-0 bg-background/60 backdrop-blur-[2px]"
           style={{ zIndex: 99998 }}
           onClick={() => {
@@ -303,10 +320,16 @@ export function Combobox({
           {/* Search Input Area */}
           <div className="p-3 bg-linear-to-b from-muted/40 to-muted/20 border-b border-border/40">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 ref={inputRef}
                 type="text"
+                role="combobox"
+                aria-expanded={open}
+                aria-autocomplete="list"
+                aria-controls={listboxId}
+                aria-activedescendant={activeDescendantId}
+                aria-label={searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
@@ -323,10 +346,15 @@ export function Combobox({
               />
               {searchQuery && (
                 <button
-                  onClick={() => setSearchQuery("")}
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQuery("");
+                    inputRef.current?.focus();
+                  }}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md hover:bg-muted transition-colors"
                 >
-                  <X className="h-3.5 w-3.5 text-muted-foreground" />
+                  <X aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
                 </button>
               )}
             </div>
@@ -335,6 +363,9 @@ export function Combobox({
           {/* Options List */}
           <div
             ref={listRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={placeholder}
             className="max-h-[240px] overflow-y-auto p-2 bg-popover"
           >
             {loading ? (
@@ -355,6 +386,10 @@ export function Combobox({
                   return (
                     <div
                       key={option.value}
+                      id={getOptionId(index)}
+                      role="option"
+                      aria-selected={isSelected}
+                      aria-disabled={option.disabled || undefined}
                       data-highlighted={isHighlighted}
                       onClick={() => !option.disabled && handleSelect(option)}
                       onMouseEnter={() => setHighlightedIndex(index)}
@@ -400,44 +435,56 @@ export function Combobox({
 
   return (
     <div ref={containerRef} className={cn("relative", className)}>
-      {/* Trigger Button */}
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => !disabled && setOpen(!open)}
-        onKeyDown={handleKeyDown}
-        disabled={disabled}
+      {/* Trigger Wrapper styled as a single input field */}
+      <div
         className={cn(
           "ui-combobox-slot-21",
           "ui-combobox-slot-22",
           "ring-offset-background",
-          "ui-combobox-slot-24",
-          "ui-combobox-slot-25",
           "ui-combobox-slot-26",
           "hover:border-primary/50",
+          "focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+          disabled && "cursor-not-allowed opacity-50",
           open && "ring-2 ring-primary/30 border-primary/50"
         )}
       >
-        <span className="flex-1 text-left truncate">
-          {renderValue ? renderValue(selectedOption) : defaultRenderValue(selectedOption)}
-        </span>
-        <div className="flex items-center gap-1 ml-2">
-          {value && !disabled && (
-            <span
-              onClick={handleClear}
-              className="p-1 rounded-md hover:bg-muted cursor-pointer transition-colors"
-            >
-              <X className="h-3.5 w-3.5 text-muted-foreground" />
-            </span>
-          )}
+        {/* Trigger Button */}
+        <button
+          ref={triggerRef}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          aria-controls={open ? listboxId : undefined}
+          onClick={() => !disabled && setOpen(!open)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          className="flex flex-1 min-w-0 items-center justify-between gap-2 text-left focus:outline-hidden disabled:cursor-not-allowed"
+        >
+          <span className="flex-1 text-left truncate">
+            {renderValue ? renderValue(selectedOption) : defaultRenderValue(selectedOption)}
+          </span>
           <ChevronDown
+            aria-hidden="true"
             className={cn(
-              "ui-combobox-slot-28",
+              "ui-combobox-slot-28 shrink-0",
               open && "rotate-180"
             )}
           />
-        </div>
-      </button>
+        </button>
+
+        {/* Sibling Clear Button */}
+        {value && !disabled && (
+          <button
+            type="button"
+            aria-label="Clear selection"
+            onClick={handleClear}
+            className="ml-1 shrink-0 p-1 rounded-md hover:bg-muted cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
+          </button>
+        )}
+      </div>
 
       {/* Dropdown rendered via Portal with fixed positioning */}
       {renderDropdown()}

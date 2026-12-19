@@ -377,11 +377,14 @@ function TimelineStepItem({
     defaultExpanded ?? step.status === "running"
   );
 
-  const hasDetails =
+  const hasDetails = Boolean(
     (step.children && step.children.length > 0) ||
     (step.artifacts && step.artifacts.length > 0) ||
     (step.toolCalls && step.toolCalls.length > 0) ||
-    step.message;
+    step.message
+  );
+  const detailsId = React.useId();
+  const isInteractive = hasDetails || Boolean(onStepClick);
 
   const Icon = stepTypeIcons[step.type] || Circle;
   const colorClass = stepTypeColors[step.type] || "text-slate-500";
@@ -393,6 +396,61 @@ function TimelineStepItem({
       setIsExpanded(true);
     }
   }, [step.status]);
+
+  const stepHeaderContent = (
+    <>
+      {/* Status indicator */}
+      <div className="mt-0.5">
+        <StatusIndicator status={step.status} />
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          {/* Step icon */}
+          <Icon className={cn("h-4 w-4", colorClass)} />
+
+          {/* Step name */}
+          <span
+            className={cn(
+              "text-sm font-medium",
+              step.status === "completed"
+                ? "text-slate-700 dark:text-slate-300"
+                : step.status === "running"
+                  ? "text-slate-900 dark:text-slate-100"
+                  : "text-slate-500 dark:text-slate-400"
+            )}
+          >
+            {step.name}
+          </span>
+
+          {/* Duration */}
+          {duration && step.status === "completed" && (
+            <span className="text-[10px] text-slate-400 dark:text-slate-500">
+              {formatDuration(duration)}
+            </span>
+          )}
+
+          {/* Expand/collapse */}
+          {hasDetails && (
+            <motion.div
+              animate={{ rotate: isExpanded ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />
+            </motion.div>
+          )}
+        </div>
+
+        {/* Progress bar */}
+        {step.status === "running" && step.progress !== undefined && (
+          <div className="mt-2">
+            <StepProgress progress={step.progress} />
+          </div>
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div className={cn("relative", depth > 0 && "ml-6")}>
@@ -412,72 +470,33 @@ function TimelineStepItem({
       )}
 
       {/* Step header */}
-      <div
-        className={cn(
-          "flex items-start gap-3 py-2 rounded-lg transition-colors",
-          hasDetails && "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
-        )}
-        onClick={() => {
-          if (hasDetails) setIsExpanded(!isExpanded);
-          onStepClick?.(step);
-        }}
-      >
-        {/* Status indicator */}
-        <div className="mt-0.5">
-          <StatusIndicator status={step.status} />
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            {/* Step icon */}
-            <Icon className={cn("h-4 w-4", colorClass)} />
-
-            {/* Step name */}
-            <span
-              className={cn(
-                "text-sm font-medium",
-                step.status === "completed"
-                  ? "text-slate-700 dark:text-slate-300"
-                  : step.status === "running"
-                    ? "text-slate-900 dark:text-slate-100"
-                    : "text-slate-500 dark:text-slate-400"
-              )}
-            >
-              {step.name}
-            </span>
-
-            {/* Duration */}
-            {duration && step.status === "completed" && (
-              <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                {formatDuration(duration)}
-              </span>
-            )}
-
-            {/* Expand/collapse */}
-            {hasDetails && (
-              <motion.div
-                animate={{ rotate: isExpanded ? 180 : 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-              </motion.div>
-            )}
-          </div>
-
-          {/* Progress bar */}
-          {step.status === "running" && step.progress !== undefined && (
-            <div className="mt-2">
-              <StepProgress progress={step.progress} />
-            </div>
+      {isInteractive ? (
+        <button
+          type="button"
+          aria-expanded={hasDetails ? isExpanded : undefined}
+          aria-controls={hasDetails && isExpanded ? detailsId : undefined}
+          className={cn(
+            "w-full text-left flex items-start gap-3 py-2 rounded-lg transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+            hasDetails && "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
           )}
+          onClick={() => {
+            if (hasDetails) setIsExpanded(!isExpanded);
+            onStepClick?.(step);
+          }}
+        >
+          {stepHeaderContent}
+        </button>
+      ) : (
+        <div className="flex items-start gap-3 py-2 rounded-lg transition-colors">
+          {stepHeaderContent}
         </div>
-      </div>
+      )}
 
       {/* Expanded details */}
       <AnimatePresence>
         {isExpanded && hasDetails && (
           <motion.div
+            id={detailsId}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -554,6 +573,7 @@ export function AgentTimeline({
   const { t } = useTranslation();
   const [isCollapsed, setIsCollapsed] = React.useState(false);
   const [isCancelling, setIsCancelling] = React.useState(false);
+  const timelineContentId = React.useId();
 
   const totalDuration =
     state.startTime && state.endTime
@@ -590,14 +610,19 @@ export function AgentTimeline({
       {/* Header */}
       <div
         className={cn(
-          "flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800",
-          "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+          "relative flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800",
+          "hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
         )}
-        onClick={() => setIsCollapsed(!isCollapsed)}
       >
-        <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={!isCollapsed}
+          aria-controls={!isCollapsed ? timelineContentId : undefined}
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className="flex flex-1 items-center gap-3 text-left cursor-pointer rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring after:absolute after:inset-0 after:content-['']"
+        >
           {/* Run status indicator */}
-          <div className="flex items-center gap-2">
+          <span className="flex items-center gap-2">
             {state.status === "running" ? (
               <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
             ) : state.status === "completed" ? (
@@ -621,7 +646,7 @@ export function AgentTimeline({
                       ? t("agent.timeline.cancelled", "Agent Cancelled")
                       : t("agent.timeline.idle", "Agent")}
             </span>
-          </div>
+          </span>
 
           {/* Progress indicator */}
           {state.status === "running" && (
@@ -636,18 +661,19 @@ export function AgentTimeline({
               {formatDuration(totalDuration)}
             </span>
           )}
-        </div>
+        </button>
 
         <div className="flex items-center gap-2">
           {/* Cancel button */}
           {isCancellable && state.status === "running" && (
             <motion.button
+              type="button"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               onClick={handleCancel}
               disabled={isCancelling}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium",
+                "relative z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium",
                 "bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400",
                 "hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-colors",
                 "disabled:opacity-50 disabled:cursor-not-allowed"
@@ -667,7 +693,7 @@ export function AgentTimeline({
             animate={{ rotate: isCollapsed ? -90 : 0 }}
             transition={{ duration: 0.2 }}
           >
-            <ChevronDown className="h-4 w-4 text-slate-400" />
+            <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
           </motion.div>
         </div>
       </div>
@@ -683,6 +709,7 @@ export function AgentTimeline({
       <AnimatePresence>
         {!isCollapsed && (
           <motion.div
+            id={timelineContentId}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}

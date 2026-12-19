@@ -52,6 +52,9 @@ export function DatasetUploadDialog({
   onOpenFilePicker,
 }: DatasetUploadDialogProps) {
   const { t } = useTranslation();
+  const idSuffix = datasetId ?? "default";
+  const chunkingMethodLabelId = `upload-chunking-method-label-${idSuffix}`;
+  const chunkingMethodRadioName = `upload-chunk-mode-${idSuffix}`;
   const {
     uploadChunkMode,
     setUploadChunkMode,
@@ -172,8 +175,9 @@ export function DatasetUploadDialog({
 
         <div className="flex-1 overflow-y-auto space-y-4 pr-1">
           <div className="flex gap-4">
-            <div
-              className="shrink-0 w-48 border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary/40 transition-colors cursor-pointer bg-muted/40"
+            <button
+              type="button"
+              className="shrink-0 w-48 border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary/40 transition-colors cursor-pointer bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               onClick={onOpenFilePicker}
               onDragOver={(event) => {
                 event.preventDefault();
@@ -185,12 +189,12 @@ export function DatasetUploadDialog({
                 onFilesSelected(event.dataTransfer.files);
               }}
             >
-              <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-              <p className="text-sm text-muted-foreground">
+              <Upload aria-hidden="true" className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+              <span className="block text-sm text-muted-foreground">
                 {t("knowledge.detail.clickOrDragUpload")}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1">{t("knowledge.upload.supportedFormats")}</p>
-            </div>
+              </span>
+              <span className="block text-xs text-muted-foreground mt-1">{t("knowledge.upload.supportedFormats")}</span>
+            </button>
 
             <div className="flex-1 min-w-0">
               <Label className="text-sm font-medium text-foreground/80">
@@ -206,6 +210,8 @@ export function DatasetUploadDialog({
                     <FileText className="h-3 w-3 shrink-0" />
                     <span className="truncate text-xs">{file.name}</span>
                     <button
+                      type="button"
+                      aria-label={t("common.remove", "Remove")}
                       onClick={(event) => {
                         event.stopPropagation();
                         onPendingFilesChange(
@@ -248,10 +254,10 @@ export function DatasetUploadDialog({
           </div>
 
           <div className="border rounded-lg p-4">
-            <Label className="text-sm font-medium text-foreground mb-3 block">
+            <Label id={chunkingMethodLabelId} className="text-sm font-medium text-foreground mb-3 block">
               {t("knowledge.detail.chunkingMethod")}
             </Label>
-            <div className="grid grid-cols-3 gap-2 mb-4">
+            <div role="radiogroup" aria-labelledby={chunkingMethodLabelId} className="grid grid-cols-3 gap-2 mb-4">
               {[
                 {
                   id: "automatic",
@@ -299,18 +305,25 @@ export function DatasetUploadDialog({
                   desc: t("knowledge.detail.uploadChunkModes.qaDesc"),
                 },
               ].map((mode) => (
-                <div
+                <label
                   key={mode.id}
-                  className={`p-3 rounded-lg border cursor-pointer transition-[border-color,background-color,box-shadow] ${
+                  className={`block p-3 rounded-lg border cursor-pointer transition-[border-color,background-color,box-shadow] focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${
                     uploadChunkMode === mode.id
                       ? "border-primary bg-primary/5 ring-1 ring-primary/50"
                       : "border-border hover:border-border"
                   }`}
-                  onClick={() => setUploadChunkMode(mode.id as ChunkingMode)}
                 >
-                  <p className="text-sm font-medium text-foreground">{mode.name}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{mode.desc}</p>
-                </div>
+                  <input
+                    type="radio"
+                    name={chunkingMethodRadioName}
+                    value={mode.id}
+                    checked={uploadChunkMode === mode.id}
+                    onChange={() => setUploadChunkMode(mode.id as ChunkingMode)}
+                    className="sr-only"
+                  />
+                  <span className="block text-sm font-medium text-foreground">{mode.name}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">{mode.desc}</span>
+                </label>
               ))}
             </div>
 

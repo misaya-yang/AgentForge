@@ -208,8 +208,8 @@ test("retiring a two-file sequential upload prevents the second file POST", asyn
 test("original config/file snapshot is submitted despite later edits", async () => {
   const h = host(); const gate = deferred<unknown>(); h.setPut(() => gate.promise); h.render(); await h.flush(); const first = h.invoke(); await h.flush();
   const originalPayload = structuredClone(puts(h)[0].payload);
-  const mode = nodes(h.current(), "div").find((node) => typeof node.props.onClick === "function" && text(node).includes("knowledge.detail.uploadChunkModes.paragraph"));
-  assert.ok(mode, "actual paragraph mode control"); (mode.props.onClick as () => void)(); await h.flush();
+  const mode = nodes(h.current(), "input").find((node) => node.props.type === "radio" && node.props.value === "paragraph" && typeof node.props.onChange === "function");
+  assert.ok(mode, "actual paragraph mode control"); (mode.props.onChange as () => void)(); await h.flush();
   assert.equal((puts(h)[0].payload as { chunking_config: { mode: string } }).chunking_config.mode, "automatic");
   h.render({ ...h.props(), pendingFiles: files(3) }); await h.flush();
   gate.resolve({ status: "success" }); await h.flush(); assert.equal(posts(h).length, 1);
