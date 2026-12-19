@@ -85,6 +85,7 @@ pub mod protocol;
 pub mod provider_admin_api;
 pub mod provider_cipher;
 pub mod provider_health;
+pub mod provider_http_policy;
 pub mod provider_probe_http;
 pub mod provider_routing;
 pub mod provider_service;

@@ -22,25 +22,38 @@
 //! Cancellation drops the in-flight request/response and client without spawning
 //! an application task; DNS/transport internals remain owned by reqwest's runtime.
 
-use crate::provider_service::{
-    ProbeRequest, ProbeResponse, ProviderHttp, ServiceError, ServiceFuture,
+use crate::{
+    provider_http_policy::{OutboundUrlError, pinned_client_builder, resolve_outbound_target},
+    provider_service::{ProbeRequest, ProbeResponse, ProviderHttp, ServiceError, ServiceFuture},
+};
+use ai_platform_service_primitives::dns_policy::{
+    ConnectorDnsResolver, NativeConnectorDnsResolver,
 };
 use reqwest::{
-    Client, Method, Url,
+    Method,
     header::{HeaderMap, HeaderName, HeaderValue},
 };
 use std::{
     fmt,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
 /// Explicitly injected transport. Creating it never reads environment or opens I/O.
-#[derive(Clone, Copy, Default)]
-pub struct ReqwestProviderHttp;
+#[derive(Clone, Default)]
+pub struct ReqwestProviderHttp {
+    resolver: Option<Arc<dyn ConnectorDnsResolver>>,
+}
 
 impl ReqwestProviderHttp {
     pub const fn new() -> Self {
-        Self
+        Self { resolver: None }
+    }
+
+    pub fn with_dns_resolver(resolver: Arc<dyn ConnectorDnsResolver>) -> Self {
+        Self {
+            resolver: Some(resolver),
+        }
     }
 }
 
@@ -61,16 +74,21 @@ fn transport_error(error: reqwest::Error) -> ServiceError {
     }
 }
 
+fn policy_error(error: OutboundUrlError) -> ServiceError {
+    match error {
+        OutboundUrlError::InvalidUrl | OutboundUrlError::UserinfoNotAllowed => ServiceError::Http,
+        OutboundUrlError::BlockedAddress | OutboundUrlError::DnsUnavailable => {
+            ServiceError::Connect
+        }
+    }
+}
+
 impl ProviderHttp for ReqwestProviderHttp {
     fn send<'a>(&'a self, request: ProbeRequest) -> ServiceFuture<'a, ProbeResponse> {
         Box::pin(async move {
-            // Validation precedes client construction, and never formats inputs.
+            // Validation precedes DNS resolution and client construction, and never formats inputs.
             let method =
                 Method::from_bytes(request.method.as_bytes()).map_err(|_| ServiceError::Http)?;
-            let url = Url::parse(&request.url).map_err(|_| ServiceError::Http)?;
-            if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-                return Err(ServiceError::Http);
-            }
             let mut headers = HeaderMap::new();
             for (name, value) in request.headers {
                 let name =
@@ -80,16 +98,16 @@ impl ProviderHttp for ReqwestProviderHttp {
                 value.set_sensitive(true);
                 headers.append(name, value);
             }
+            let native = NativeConnectorDnsResolver;
+            let resolver: &dyn ConnectorDnsResolver = self.resolver.as_deref().unwrap_or(&native);
+            let target = resolve_outbound_target(&request.url, resolver)
+                .await
+                .map_err(policy_error)?;
             let timeout = Duration::from_secs(request.timeout_seconds);
-            let client = Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .retry(reqwest::retry::never())
-                .connect_timeout(timeout)
-                .read_timeout(timeout)
-                .connection_verbose(false)
+            let client = pinned_client_builder(&target, timeout)
                 .build()
                 .map_err(transport_error)?;
-            let mut builder = client.request(method, url).headers(headers);
+            let mut builder = client.request(method, target.url).headers(headers);
             if let Some(body) = request.body {
                 builder = builder.json(&body);
             }
