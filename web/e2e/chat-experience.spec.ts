@@ -121,7 +121,7 @@ test("U-WEB-05 network flap resumes an already-started turn without duplicate te
   expect({ starts, interrupts, reads }).toEqual({ starts: 1, interrupts: 0, reads: 3 });
 });
 
-test("Assistant streaming recovers a changed image URL and preserves mixed GFM", async ({ page }) => {
+test("Assistant streaming recovers a changed image URL and preserves mixed GFM", { tag: "@opensource-streaming-markdown" }, async ({ page }) => {
   await seedClientPrefs(page, { locale: "en-US" });
   await installClientAuth(page, {
     user_id: "e2e-streaming-markdown", email: "streaming-markdown@example.com", display_name: "Markdown Fixture",
