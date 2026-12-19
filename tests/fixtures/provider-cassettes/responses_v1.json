@@ -1,0 +1,602 @@
+{
+  "schema": "agentforge-provider-cassette/v1",
+  "schema_version": 1,
+  "provider_id": "dashscope",
+  "model_id": "qwen3.7-plus",
+  "wire_protocol": "responses_v1",
+  "recorded_at": "2026-12-19T11:48:15.294483089+00:00",
+  "entries": [
+    {
+      "sequence": 0,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "98",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Verify deterministic streaming onboarding output."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-0"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 0,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-0\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-0\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":2,\"item_id\":\"msg_mock-responses_v1-0\",\"output_index\":0,\"content_index\":0,\"delta\":\"Streaming \"}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":3,\"item_id\":\"msg_mock-responses_v1-0\",\"output_index\":0,\"content_index\":0,\"delta\":\"onboarding\"}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_mock-responses_v1-0\",\"output_index\":0,\"content_index\":0,\"delta\":\" verificat\"}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_mock-responses_v1-0\",\"output_index\":0,\"content_index\":0,\"delta\":\"ion comple\"}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":6,\"item_id\":\"msg_mock-responses_v1-0\",\"output_index\":0,\"content_index\":0,\"delta\":\"te.\"}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":7,\"item_id\":\"msg_mock-responses_v1-0\",\"output_index\":0,\"content_index\":0,\"text\":\"Streaming onboarding verification complete.\"}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":8,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-0\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Streaming onboarding verification complete.\",\"annotations\":[]}]}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":9,\"response\":{\"id\":\"mock-responses_v1-0\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"msg_mock-responses_v1-0\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Streaming onboarding verification complete.\",\"annotations\":[]}]}],\"output_text\":\"Streaming onboarding verification complete.\",\"usage\":{\"input_tokens\":40,\"output_tokens\":14,\"total_tokens\":54}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 1,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "218",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Call lookup_weather for Shanghai in celsius.",
+          "tools": [
+            {
+              "type": "function",
+              "name": "lookup_weather",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-1"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 41,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-1\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"fc_call_weather_1\",\"type\":\"function_call\",\"status\":\"in_progress\",\"call_id\":\"call_weather_1\",\"name\":\"lookup_weather\",\"arguments\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":2,\"item_id\":\"fc_call_weather_1\",\"output_index\":0,\"delta\":\"{\\\"city\\\":\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":3,\"item_id\":\"fc_call_weather_1\",\"output_index\":0,\"delta\":\"\\\"Shangha\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":4,\"item_id\":\"fc_call_weather_1\",\"output_index\":0,\"delta\":\"i\\\",\\\"unit\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":5,\"item_id\":\"fc_call_weather_1\",\"output_index\":0,\"delta\":\"\\\":\\\"celsi\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.function_call_arguments.delta\ndata: {\"type\":\"response.function_call_arguments.delta\",\"sequence_number\":6,\"item_id\":\"fc_call_weather_1\",\"output_index\":0,\"delta\":\"us\\\"}\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.function_call_arguments.done\ndata: {\"type\":\"response.function_call_arguments.done\",\"sequence_number\":7,\"item_id\":\"fc_call_weather_1\",\"output_index\":0,\"arguments\":\"{\\\"city\\\":\\\"Shanghai\\\",\\\"unit\\\":\\\"celsius\\\"}\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":8,\"output_index\":0,\"item\":{\"id\":\"fc_call_weather_1\",\"type\":\"function_call\",\"status\":\"completed\",\"call_id\":\"call_weather_1\",\"name\":\"lookup_weather\",\"arguments\":\"{\\\"city\\\":\\\"Shanghai\\\",\\\"unit\\\":\\\"celsius\\\"}\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":9,\"response\":{\"id\":\"mock-responses_v1-1\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"fc_call_weather_1\",\"type\":\"function_call\",\"status\":\"completed\",\"call_id\":\"call_weather_1\",\"name\":\"lookup_weather\",\"arguments\":\"{\\\"city\\\":\\\"Shanghai\\\",\\\"unit\\\":\\\"celsius\\\"}\"}],\"output_text\":\"\",\"usage\":{\"input_tokens\":48,\"output_tokens\":20,\"total_tokens\":68}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 2,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "263",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Tool lookup_weather result: {\"city\":\"Shanghai\",\"temp_c\":22,\"condition\":\"sunny\"}",
+          "tools": [
+            {
+              "type": "function",
+              "name": "lookup_weather",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-2"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-2\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-2\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":2,\"item_id\":\"msg_mock-responses_v1-2\",\"output_index\":0,\"content_index\":0,\"delta\":\"Tool result \"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":3,\"item_id\":\"msg_mock-responses_v1-2\",\"output_index\":0,\"content_index\":0,\"delta\":\"confirmed: S\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_mock-responses_v1-2\",\"output_index\":0,\"content_index\":0,\"delta\":\"hanghai is 2\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_mock-responses_v1-2\",\"output_index\":0,\"content_index\":0,\"delta\":\"2C and sunny\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":6,\"item_id\":\"msg_mock-responses_v1-2\",\"output_index\":0,\"content_index\":0,\"delta\":\".\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":7,\"item_id\":\"msg_mock-responses_v1-2\",\"output_index\":0,\"content_index\":0,\"text\":\"Tool result confirmed: Shanghai is 22C and sunny.\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":8,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-2\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Tool result confirmed: Shanghai is 22C and sunny.\",\"annotations\":[]}]}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":9,\"response\":{\"id\":\"mock-responses_v1-2\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"msg_mock-responses_v1-2\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Tool result confirmed: Shanghai is 22C and sunny.\",\"annotations\":[]}]}],\"output_text\":\"Tool result confirmed: Shanghai is 22C and sunny.\",\"usage\":{\"input_tokens\":64,\"output_tokens\":18,\"total_tokens\":82}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 3,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "2111",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Compact this multi-turn context preserving COMPACT-MARKER-77: historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry "
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:14 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-3"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-3\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-3\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":2,\"item_id\":\"msg_mock-responses_v1-3\",\"output_index\":0,\"content_index\":0,\"delta\":\"Compacted su\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":3,\"item_id\":\"msg_mock-responses_v1-3\",\"output_index\":0,\"content_index\":0,\"delta\":\"mmary retain\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_mock-responses_v1-3\",\"output_index\":0,\"content_index\":0,\"delta\":\"ing COMPACT-\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_mock-responses_v1-3\",\"output_index\":0,\"content_index\":0,\"delta\":\"MARKER-77.\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":6,\"item_id\":\"msg_mock-responses_v1-3\",\"output_index\":0,\"content_index\":0,\"text\":\"Compacted summary retaining COMPACT-MARKER-77.\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":7,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-3\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Compacted summary retaining COMPACT-MARKER-77.\",\"annotations\":[]}]}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":8,\"response\":{\"id\":\"mock-responses_v1-3\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"msg_mock-responses_v1-3\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Compacted summary retaining COMPACT-MARKER-77.\",\"annotations\":[]}]}],\"output_text\":\"Compacted summary retaining COMPACT-MARKER-77.\",\"usage\":{\"input_tokens\":180,\"output_tokens\":24,\"total_tokens\":204}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 4,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "142",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Compacted summary: Compacted summary retaining COMPACT-MARKER-77.\nWhat marker was preserved?"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-4"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-4\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-4\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":2,\"item_id\":\"msg_mock-responses_v1-4\",\"output_index\":0,\"content_index\":0,\"delta\":\"Recalled mar\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":3,\"item_id\":\"msg_mock-responses_v1-4\",\"output_index\":0,\"content_index\":0,\"delta\":\"ker: COMPACT\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_mock-responses_v1-4\",\"output_index\":0,\"content_index\":0,\"delta\":\"-MARKER-77.\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":5,\"item_id\":\"msg_mock-responses_v1-4\",\"output_index\":0,\"content_index\":0,\"text\":\"Recalled marker: COMPACT-MARKER-77.\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":6,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-4\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Recalled marker: COMPACT-MARKER-77.\",\"annotations\":[]}]}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":7,\"response\":{\"id\":\"mock-responses_v1-4\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"msg_mock-responses_v1-4\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Recalled marker: COMPACT-MARKER-77.\",\"annotations\":[]}]}],\"output_text\":\"Recalled marker: COMPACT-MARKER-77.\",\"usage\":{\"input_tokens\":52,\"output_tokens\":12,\"total_tokens\":64}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 5,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "106",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Generate a long stream that will be cancelled mid-flight."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-5"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 41,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-5\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 6,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "94",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Verify transient HTTP 429/503 retry recovery."
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-length": "104",
+          "content-type": "application/json",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "retry-after": "0"
+        },
+        "is_sse": false,
+        "json_body": {
+          "error": {
+            "type": "rate_limit_exceeded",
+            "code": "rate_limit_exceeded",
+            "message": "injected transient 429"
+          }
+        }
+      }
+    },
+    {
+      "sequence": 7,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "94",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Verify transient HTTP 429/503 retry recovery."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-7"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 43,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-7\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-7\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":2,\"item_id\":\"msg_mock-responses_v1-7\",\"output_index\":0,\"content_index\":0,\"delta\":\"Transient er\"}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":3,\"item_id\":\"msg_mock-responses_v1-7\",\"output_index\":0,\"content_index\":0,\"delta\":\"ror recovere\"}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_mock-responses_v1-7\",\"output_index\":0,\"content_index\":0,\"delta\":\"d after retr\"}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_mock-responses_v1-7\",\"output_index\":0,\"content_index\":0,\"delta\":\"y.\"}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":6,\"item_id\":\"msg_mock-responses_v1-7\",\"output_index\":0,\"content_index\":0,\"text\":\"Transient error recovered after retry.\"}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":7,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-7\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Transient error recovered after retry.\",\"annotations\":[]}]}}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":8,\"response\":{\"id\":\"mock-responses_v1-7\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"msg_mock-responses_v1-7\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Transient error recovered after retry.\",\"annotations\":[]}]}],\"output_text\":\"Transient error recovered after retry.\",\"usage\":{\"input_tokens\":44,\"output_tokens\":12,\"total_tokens\":56}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 8,
+      "request": {
+        "method": "POST",
+        "path": "/v1/responses",
+        "headers": {
+          "accept": "*/*",
+          "authorization": "[REDACTED]",
+          "content-length": "184",
+          "content-type": "application/json",
+          "host": "127.0.0.1:40821"
+        },
+        "body": {
+          "model": "qwen3.7-plus",
+          "stream": true,
+          "input": "Resume session sess-50d11d18643d4a398c3b90383fd1e11a after restart with summary 'Preserved COMPACT-MARKER-77' and reply RECOVERY-OK-99."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-8"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "event: response.created\ndata: {\"type\":\"response.created\",\"sequence_number\":0,\"response\":{\"id\":\"mock-responses_v1-8\",\"object\":\"response\",\"status\":\"in_progress\",\"model\":\"qwen3.7-plus\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_item.added\ndata: {\"type\":\"response.output_item.added\",\"sequence_number\":1,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-8\",\"type\":\"message\",\"status\":\"in_progress\",\"role\":\"assistant\",\"content\":[]}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":2,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"delta\":\"Resumed sess\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":3,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"delta\":\"ion from che\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":4,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"delta\":\"ckpoint: REC\"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":5,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"delta\":\"OVERY-OK-99 \"}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":6,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"delta\":\"(COMPACT-MAR\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.delta\ndata: {\"type\":\"response.output_text.delta\",\"sequence_number\":7,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"delta\":\"KER-77).\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_text.done\ndata: {\"type\":\"response.output_text.done\",\"sequence_number\":8,\"item_id\":\"msg_mock-responses_v1-8\",\"output_index\":0,\"content_index\":0,\"text\":\"Resumed session from checkpoint: RECOVERY-OK-99 (COMPACT-MARKER-77).\"}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.output_item.done\ndata: {\"type\":\"response.output_item.done\",\"sequence_number\":9,\"output_index\":0,\"item\":{\"id\":\"msg_mock-responses_v1-8\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Resumed session from checkpoint: RECOVERY-OK-99 (COMPACT-MARKER-77).\",\"annotations\":[]}]}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: response.completed\ndata: {\"type\":\"response.completed\",\"sequence_number\":10,\"response\":{\"id\":\"mock-responses_v1-8\",\"object\":\"response\",\"status\":\"completed\",\"model\":\"qwen3.7-plus\",\"output\":[{\"id\":\"msg_mock-responses_v1-8\",\"type\":\"message\",\"status\":\"completed\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Resumed session from checkpoint: RECOVERY-OK-99 (COMPACT-MARKER-77).\",\"annotations\":[]}]}],\"output_text\":\"Resumed session from checkpoint: RECOVERY-OK-99 (COMPACT-MARKER-77).\",\"usage\":{\"input_tokens\":46,\"output_tokens\":16,\"total_tokens\":62}}}\n\n"
+          }
+        ]
+      }
+    }
+  ]
+}

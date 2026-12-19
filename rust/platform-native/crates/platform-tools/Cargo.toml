@@ -11,6 +11,9 @@ base64 = "0.22"
 ed25519-dalek.workspace = true
 sqlx = { workspace = true, features = ["runtime-tokio-rustls", "postgres", "chrono", "json"] }
 ai-platform-service-primitives = { version = "0.1.0", path = "../platform-service-primitives"  }
+ai-platform-gateway-foundation = { version = "0.1.0", path = "../platform-gateway-foundation" }
+ai-platform-provider-mock = { version = "0.1.0", path = "../platform-provider-mock" }
+futures-util = "0.3"
 serde.workspace = true
 serde_json.workspace = true
 serde_yaml.workspace = true

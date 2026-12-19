@@ -595,7 +595,15 @@ rust-changed-crate-gate:    ## 组合 lock-pinned upstream + 当前 overlay，�
 	@platform-tools rust-changed-crate-gate --base "$(BASE_SHA)"
 
 gateway-unit-gate:          ## Gateway 离线单元门禁: 排除 integration 标记与 KB/DB 套件
-	@$(NATIVE_CONTAINER) test -p ai-platform-gateway -p ai-platform-gateway-foundation -p ai-platform-gateway-integrations -p ai-platform-auth -p ai-platform-eval -p ai-platform-openapi -p ai-platform-tools --lib --tests
+	@$(NATIVE_CONTAINER) test -p ai-platform-gateway -p ai-platform-gateway-foundation -p ai-platform-gateway-integrations -p ai-platform-auth -p ai-platform-eval -p ai-platform-openapi -p ai-platform-tools -p ai-platform-provider-mock --lib --tests
+
+MODEL_ONBOARDING_CASSETTES ?= tests/fixtures/provider-cassettes
+MODEL_ONBOARDING_REPORT_DIR ?= tmp/gate-evidence
+.PHONY: model-onboarding-matrix
+model-onboarding-matrix:    ## 离线单任务模型接入兼容矩阵 (mock + cassette replay，零外部凭据)
+	@mkdir -p "$(MODEL_ONBOARDING_REPORT_DIR)"
+	@platform-tools model-onboarding-matrix --mode mock --protocol all --output "$(MODEL_ONBOARDING_REPORT_DIR)/model-onboarding-matrix-mock.json" --summary-out "$(MODEL_ONBOARDING_REPORT_DIR)/model-onboarding-matrix-mock.md"
+	@platform-tools model-onboarding-matrix --mode replay --protocol all --cassette-dir "$(MODEL_ONBOARDING_CASSETTES)" --output "$(MODEL_ONBOARDING_REPORT_DIR)/model-onboarding-matrix-replay.json" --summary-out "$(MODEL_ONBOARDING_REPORT_DIR)/model-onboarding-matrix-replay.md"
 
 # U-PE-04 uses a prebuilt operational Linux observer, never the credential-free
 # native compiler container for live sampling. ARGS supplies existing accepted

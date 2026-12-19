@@ -1,0 +1,665 @@
+{
+  "schema": "agentforge-provider-cassette/v1",
+  "schema_version": 1,
+  "provider_id": "anthropic",
+  "model_id": "claude-sonnet-4-6",
+  "wire_protocol": "anthropic_messages",
+  "recorded_at": "2026-12-19T11:48:15.806466696+00:00",
+  "entries": [
+    {
+      "sequence": 0,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "151",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Verify deterministic streaming onboarding output."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-0"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 0,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-0\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":40,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Streaming \"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"onboarding\"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\" verificat\"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ion comple\"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"te.\"}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":14}}\n\n"
+          },
+          {
+            "offset_ms": 0,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 1,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "291",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_weather for Shanghai in celsius."
+            }
+          ],
+          "tools": [
+            {
+              "name": "lookup_weather",
+              "description": "Lookup city weather",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-1"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 41,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":48,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"call_weather_1\",\"name\":\"lookup_weather\",\"input\":{}}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"{\\\"city\\\":\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\"Shangha\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"i\\\",\\\"unit\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\\\":\\\"celsi\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"us\\\"}\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":20}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 2,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "336",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Tool lookup_weather result: {\"city\":\"Shanghai\",\"temp_c\":22,\"condition\":\"sunny\"}"
+            }
+          ],
+          "tools": [
+            {
+              "name": "lookup_weather",
+              "description": "Lookup city weather",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-2"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 44,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-2\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":64,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Tool result \"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"confirmed: S\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"hanghai is 2\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"2C and sunny\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\".\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":18}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 3,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "2164",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Compact this multi-turn context preserving COMPACT-MARKER-77: historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry historical-context-entry "
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-3"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 43,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-3\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":180,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Compacted su\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"mmary retain\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ing COMPACT-\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"MARKER-77.\"}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":24}}\n\n"
+          },
+          {
+            "offset_ms": 44,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 4,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "195",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Compacted summary: Compacted summary retaining COMPACT-MARKER-77.\nWhat marker was preserved?"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-4"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-4\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":52,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Recalled mar\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ker: COMPACT\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"-MARKER-77.\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":12}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 5,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "159",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Generate a long stream that will be cancelled mid-flight."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-5"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 39,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-5\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":30,\"output_tokens\":0}}}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 6,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "147",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Verify transient HTTP 429/503 retry recovery."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-length": "104",
+          "content-type": "application/json",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "retry-after": "0"
+        },
+        "is_sse": false,
+        "json_body": {
+          "error": {
+            "type": "rate_limit_exceeded",
+            "code": "rate_limit_exceeded",
+            "message": "injected transient 429"
+          }
+        }
+      }
+    },
+    {
+      "sequence": 7,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "147",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Verify transient HTTP 429/503 retry recovery."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-7"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 42,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-7\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":44,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Transient er\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ror recovere\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"d after retr\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"y.\"}}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 42,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":12}}\n\n"
+          },
+          {
+            "offset_ms": 43,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "sequence": 8,
+      "request": {
+        "method": "POST",
+        "path": "/v1/messages",
+        "headers": {
+          "accept": "*/*",
+          "anthropic-version": "2023-06-01",
+          "content-length": "237",
+          "content-type": "application/json",
+          "host": "127.0.0.1:41407",
+          "x-api-key": "[REDACTED]"
+        },
+        "body": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 512,
+          "stream": true,
+          "messages": [
+            {
+              "role": "user",
+              "content": "Resume session sess-4d467b18436447e68a95cf73e354e612 after restart with summary 'Preserved COMPACT-MARKER-77' and reply RECOVERY-OK-99."
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "cache-control": "no-cache",
+          "content-type": "text/event-stream; charset=utf-8",
+          "date": "Sat, 19 Dec 2026 11:48:15 GMT",
+          "transfer-encoding": "chunked",
+          "x-request-id": "req-8"
+        },
+        "is_sse": true,
+        "sse_chunks": [
+          {
+            "offset_ms": 40,
+            "data": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"mock-anthropic_messages-8\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-sonnet-4-6\",\"content\":[],\"stop_reason\":null,\"stop_sequence\":null,\"usage\":{\"input_tokens\":46,\"output_tokens\":0}}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"Resumed sess\"}}\n\n"
+          },
+          {
+            "offset_ms": 40,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ion from che\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"ckpoint: REC\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"OVERY-OK-99 \"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"(COMPACT-MAR\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"KER-77).\"}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null},\"usage\":{\"output_tokens\":16}}\n\n"
+          },
+          {
+            "offset_ms": 41,
+            "data": "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+          }
+        ]
+      }
+    }
+  ]
+}

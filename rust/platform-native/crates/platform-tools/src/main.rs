@@ -33,6 +33,7 @@ mod local_fresh_files;
 mod local_fresh_security;
 mod native_gates;
 mod observability_contracts;
+mod onboarding_matrix;
 mod packaging;
 mod platform_fitness;
 mod plugin_source;
@@ -404,6 +405,7 @@ fn run() -> Result<bool> {
  "helm-contract"=>{let input=Path::new(args.positionals.get(1).ok_or("helm-contract requires rendered YAML")?);helm_chart::check_rendered(input)?;json!({"result":"pass","scope":"offline-rendered-helm-contract","input_sha256":digest(input)?,"cluster_acceptance":false})},
  "valkey-deployment-check"=>{valkey_deployment::check(&root)?;json!({"result":"pass","scope":"source-only-valkey-split-policy","runtime_acceptance":false})},
  "observability-check"=>{observability_contracts::check(&root)?;json!({"result":"pass","scope":"offline-observability-source-contract","runtime_acceptance":false,"collector_config_validated":false,"promtool_validated":false})},
+ "model-onboarding-matrix"=>onboarding_matrix::run(&args)?,
  "valkey-image-check"=>{let reference=args.positionals.get(1).ok_or("valkey-image-check requires image reference, UID and GID")?;valkey_deployment::validate_image(reference)?;valkey_deployment::validate_identity(args.positionals.get(2).ok_or("UID required")?,args.positionals.get(3).ok_or("GID required")?)?;json!({"result":"pass","scope":"reference-shape-only","image_identity_verified":false})},
  "valkey-material"=>{let destination=Path::new(args.positionals.get(1).ok_or("valkey-material requires a new absolute external directory")?);let count=valkey_material::generate(&root,destination)?;json!({"result":"pass","generated_file_count":count})},
  "supply-chain"=>supply_chain::run(&args)?,
