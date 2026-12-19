@@ -28,6 +28,7 @@ RUN npm install --global pnpm@12.11.2 --allow-scripts=pnpm --registry ${NPM_REGI
 
 # Copy package files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches/ ./patches/
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile --registry ${NPM_REGISTRY}
