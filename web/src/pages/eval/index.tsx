@@ -346,7 +346,14 @@ function EvalTabs({
 }) {
   const baseId = useId();
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const activeItem = items.find((item) => item.key === activeKey) ?? items[0];
+  const visibleKey = (items.find((item) => item.key === activeKey) ?? items[0])?.key;
+  const [visitedKeys, setVisitedKeys] = useState<ReadonlySet<string>>(() => new Set(
+    visibleKey === undefined ? [] : [visibleKey]
+  ));
+  useEffect(() => {
+    if (visibleKey === undefined) return;
+    setVisitedKeys((keys) => keys.has(visibleKey) ? keys : new Set([...keys, visibleKey]));
+  }, [visibleKey]);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
@@ -367,7 +374,7 @@ function EvalTabs({
     <div className={className ? `eval-tabs-shell ${className}` : "eval-tabs-shell"}>
       <div className="eval-tabs-nav" role="tablist" aria-orientation="horizontal">
         {items.map((item, index) => {
-          const isActive = item.key === activeItem?.key;
+          const isActive = item.key === visibleKey;
           const tabId = `${baseId}-tab-${item.key}`;
           const panelId = `${baseId}-panel-${item.key}`;
           return (
@@ -379,7 +386,7 @@ function EvalTabs({
               type="button"
               role="tab"
               id={tabId}
-              tabIndex={0}
+              tabIndex={isActive ? 0 : -1}
               aria-selected={isActive}
               aria-controls={panelId}
               className={isActive ? "eval-tab-btn eval-tab-btn-active" : "eval-tab-btn"}
@@ -391,16 +398,23 @@ function EvalTabs({
           );
         })}
       </div>
-      {activeItem && (
-        <div
-          role="tabpanel"
-          id={`${baseId}-panel-${activeItem.key}`}
-          aria-labelledby={`${baseId}-tab-${activeItem.key}`}
-          className="eval-tab-panel"
-        >
-          {activeItem.children}
-        </div>
-      )}
+      {items.map((item) => {
+        const isActive = item.key === visibleKey;
+        return (
+          <div
+            key={item.key}
+            role="tabpanel"
+            id={`${baseId}-panel-${item.key}`}
+            aria-labelledby={`${baseId}-tab-${item.key}`}
+            hidden={!isActive}
+            tabIndex={0}
+            className="eval-tab-panel"
+          >
+            {/* Preserve drafts and import progress without mounting unseen panels. */}
+            {isActive || visitedKeys.has(item.key) ? item.children : null}
+          </div>
+        );
+      })}
     </div>
   );
 }
