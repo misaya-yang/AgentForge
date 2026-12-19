@@ -68,7 +68,8 @@ const GfmMarkdownBlock = lazy(async () => {
 });
 const MARKDOWN_COMPONENTS = {
   img: ({ src, alt }: { src?: string; alt?: string }) => (
-    <MarkdownImage src={src} alt={alt} />
+    // Keep the block stable, but discard a stale error or blob when its URL changes.
+    <MarkdownImage key={src} src={src} alt={alt} />
   ),
   a: ({ href, children }: { href?: string; children?: ReactNode }) => (
     <MarkdownLink href={href}>{children}</MarkdownLink>
@@ -381,11 +382,21 @@ function filterToolJsonOutput(text: string): string {
   return filtered;
 }
 
+const RTL_CHAR_PATTERN = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF]/;
+const RTL_CHARS_GLOBAL = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF]/g;
+const LTR_CHARS_GLOBAL = /[a-zA-Z\u4E00-\u9FFF\u3400-\u4DBF\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\uAC00-\uD7AF\u0400-\u04FF]/g;
+const MATH_SYNTAX_PATTERN = /(^|[^\\])\$\$?[\s\S]*?\$\$?/;
+
+function hasMathSyntax(text: string): boolean {
+  return text.includes("$") && MATH_SYNTAX_PATTERN.test(text);
+}
+
 /**
  * Detect if text is predominantly RTL (Arabic, Persian, Urdu, Hebrew).
  * Strips markdown syntax before counting to avoid false negatives.
  */
 function isRtlText(text: string): boolean {
+  if (!RTL_CHAR_PATTERN.test(text)) return false;
   // Strip markdown formatting, URLs, code blocks
   const plain = text
     .replace(/```[\s\S]*?```/g, "")
@@ -393,9 +404,9 @@ function isRtlText(text: string): boolean {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[#*_~>\-|]/g, "");
   // Count RTL characters (Arabic, Hebrew, Persian/Urdu extended)
-  const rtlChars = (plain.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u0590-\u05FF]/g) || []).length;
+  const rtlChars = (plain.match(RTL_CHARS_GLOBAL) || []).length;
   // Count ALL LTR script characters: Latin + CJK + Cyrillic + others
-  const ltrChars = (plain.match(/[a-zA-Z\u4E00-\u9FFF\u3400-\u4DBF\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\uAC00-\uD7AF\u0400-\u04FF]/g) || []).length;
+  const ltrChars = (plain.match(LTR_CHARS_GLOBAL) || []).length;
   // Only RTL when RTL chars are dominant (>60% of script chars)
   const total = rtlChars + ltrChars;
   return total > 0 && (rtlChars / total) > 0.6;
@@ -481,12 +492,6 @@ export const StreamOutput = memo(function StreamOutput({
       }}>{children}</MarkdownLink>
     ),
   }), [artifacts, artifactIds, t]);
-  const hasMath = useMemo(
-    () => /(^|[^\\])\$\$?[\s\S]*?\$\$?/.test(text),
-    [text],
-  );
-  useLatexCopy(hasMath);
-
   // Filter out accidental JSON tool output before parsing
   const filteredText = useMemo(() => filterToolJsonOutput(text), [text]);
 
@@ -501,22 +506,30 @@ export const StreamOutput = memo(function StreamOutput({
           : [],
     [filteredText, isStreaming]
   );
+  const blockHasMath = useMemo(
+    () => markdownBlocks.map(hasMathSyntax),
+    [markdownBlocks],
+  );
+  const hasMath = blockHasMath.some(Boolean);
+  // MathMarkdownBlock always includes GFM. Preserve GFM for the rest of a
+  // mixed message, including forms the cheap GFM detector does not cover.
+  useLatexCopy(hasMath);
 
   if (!text) return null;
 
   return (
     <div dir={rtl ? "rtl" : undefined} className={`assistant-copy prose prose-slate dark:prose-invert max-w-none wrap-break-word prose-p:my-3 prose-p:leading-7 prose-p:text-[15px] sm:prose-p:text-[16px] prose-headings:mt-7 prose-headings:mb-3 prose-headings:font-semibold prose-headings:tracking-tight prose-ul:my-3 prose-ol:my-3 prose-li:my-1 prose-li:text-[15px] sm:prose-li:text-[16px] prose-pre:my-4 prose-pre:overflow-x-auto prose-pre:max-w-full prose-pre:whitespace-pre-wrap prose-pre:wrap-break-word prose-pre:rounded-xl prose-pre:border prose-pre:border-[hsl(var(--assistant-border))] prose-pre:bg-[hsl(var(--assistant-surface-soft))] prose-code:whitespace-pre-wrap prose-code:wrap-break-word prose-code:text-[14px] prose-blockquote:border-l-[hsl(var(--assistant-border))]${rtl ? " text-right" : ""}${isStreaming ? " streaming-fade-in" : ""}`}>
       {markdownBlocks.map((block, index) => (
-        hasMath ? (
-          <Suspense key={`${index}:${block.length}`} fallback={<MarkdownBlock text={block} components={components} />}>
+        blockHasMath[index] ? (
+          <Suspense key={index} fallback={<MarkdownBlock text={block} components={components} />}>
             <MathMarkdownBlock text={block} components={components} />
           </Suspense>
-        ) : needsGfmPlugin(block) ? (
-          <Suspense key={`${index}:${block.length}`} fallback={<MarkdownBlock text={block} components={components} />}>
+        ) : hasMath || needsGfmPlugin(block) ? (
+          <Suspense key={index} fallback={<MarkdownBlock text={block} components={components} />}>
             <GfmMarkdownBlock text={block} components={components} />
           </Suspense>
         ) : (
-          <MarkdownBlock key={`${index}:${block.length}`} text={block} components={components} />
+          <MarkdownBlock key={index} text={block} components={components} />
         )
       ))}
       {/* Streaming cursor - clean blinking bar */}

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import ReactMarkdown, { defaultUrlTransform, type Options as MarkdownOptions } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -10,7 +10,7 @@ function allowDataUrlTransform(url: string): string {
   return url.startsWith("data:image/") ? url : defaultUrlTransform(url);
 }
 
-export function GfmMarkdownBlock({
+export const GfmMarkdownBlock = memo(function GfmMarkdownBlock({
   text,
   components,
 }: {
@@ -25,4 +25,4 @@ export function GfmMarkdownBlock({
       {text}
     </ReactMarkdown>
   );
-}
+});
