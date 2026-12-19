@@ -1,0 +1,5 @@
+rules:
+  self-repository:
+    # GitHub Actions local uses require `./` and `platform-tools workflow-lint self-ref`
+    # explicitly validates `./.github/...` and rejects `$/` syntax.
+    disable: true
