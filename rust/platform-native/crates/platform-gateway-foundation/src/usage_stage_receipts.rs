@@ -104,45 +104,115 @@ pub fn receipt_id(
         Sha256::digest(value.to_string().as_bytes())
     ))
 }
+const CHECKPOINT_FAMILY: &str = "gateway.price_book_v2_accounting_checkpoints";
+const BILLING_EVENTS_FAMILY: &str = "gateway.billing_events";
+const BATCH_INSERT_CHUNK_SIZE: usize = 2000;
+
+const CHECKPOINT_INSERT: &str = "INSERT INTO gateway.price_book_v2_accounting_checkpoints(tenant_id,request_id,service_id,request_type,stage,observation) ";
+const CHECKPOINT_CONFLICT: &str = " ON CONFLICT(tenant_id,request_id,service_id,request_type,stage) DO UPDATE SET observation=EXCLUDED.observation,updated_at=CURRENT_TIMESTAMP";
+
+const BILLING_EVENT_INSERT: &str = "INSERT INTO billing_events(event_id,request_id,service_id,user_id,tenant_id,input_tokens,output_tokens,total_tokens,model,assistant_id,status,cost_amount,cost_currency,metadata,event_time) ";
+const BILLING_EVENT_CONFLICT: &str = " ON CONFLICT(event_id) DO NOTHING RETURNING event_id";
+
+type CheckpointKey = (String, String, String);
+
+#[derive(FromRow)]
+struct InsertedEventId {
+    event_id: String,
+}
+
+fn checkpoint_upsert_query<'a>(
+    tenant_id: &'a str,
+    stage: AccountingStage,
+    rows: &'a [(CheckpointKey, Value)],
+) -> QueryBuilder<'a, Postgres> {
+    let mut query = QueryBuilder::<Postgres>::new(CHECKPOINT_INSERT);
+    query.push_values(
+        rows,
+        |mut row, ((request_id, service_id, request_type), observation)| {
+            row.push_bind(tenant_id)
+                .push_bind(request_id)
+                .push_bind(service_id)
+                .push_bind(request_type)
+                .push_bind(stage.name())
+                .push_bind(observation);
+        },
+    );
+    query.push(CHECKPOINT_CONFLICT);
+    query
+}
+
+fn billing_event_insert_query<'a>(
+    stage: AccountingStage,
+    rows: &'a [(&'a UsageRecord, String)],
+) -> QueryBuilder<'a, Postgres> {
+    let mut query = QueryBuilder::<Postgres>::new(BILLING_EVENT_INSERT);
+    query.push_values(rows, |mut row, (record, event_id)| {
+        row.push_bind(event_id)
+            .push_bind(&record.request_id)
+            .push_bind(if record.service_id.is_empty() {
+                "unattributed_service"
+            } else {
+                &record.service_id
+            })
+            .push_bind(&record.user_id)
+            .push_bind(&record.tenant_id)
+            .push("0")
+            .push("0")
+            .push("0")
+            .push_bind(&record.model)
+            .push_bind(&record.assistant_id)
+            .push("'accounting_applied'")
+            .push("NULL")
+            .push("'USD'")
+            .push_bind(json!({
+                "event": "usage_accounting_stage_receipt_v1",
+                "stage": stage.name(),
+                "observation": record.metadata.get(OBSERVATION),
+            }))
+            .push_bind(record.timestamp);
+    });
+    query.push(BILLING_EVENT_CONFLICT);
+    query
+}
+
 pub(super) async fn claim_in_transaction(
     tx: &mut sqlx::Transaction<'_, Postgres>,
     stage: AccountingStage,
     records: &[UsageRecord],
 ) -> UsageFutureResult<Vec<UsageRecord>> {
-    let mut accepted = vec![];
-    for record in records {
+    if records.is_empty() {
+        return Ok(vec![]);
+    }
+    let mut v2_records = Vec::new();
+    let mut v1_records = Vec::new();
+    let mut accepted_indexed: Vec<(usize, UsageRecord)> = Vec::new();
+
+    for (idx, record) in records.iter().enumerate() {
         if record.metadata.contains_key(V2_CUMULATIVE) {
-            // The v2 checkpoint, written above under the request/stage lock, is
+            // The v2 checkpoint, written under the request/stage lock, is
             // the replay authority and what reservation settlement reads. The
             // canonical Gateway role cannot read the legacy billing ledger, so a
             // second legacy receipt would fail closed and strand the hold.
-            if let Some(delta) = claim_v2_cumulative(tx, stage, record).await? {
-                accepted.push(delta);
-            }
-            continue;
-        }
-        if record.identity().is_none() {
+            v2_records.push((idx, record));
+        } else if record.identity().is_none() {
             // Preserve ordinary source accounting for unkeyed records. There is
             // no stable replay authority for these records, so no replay is offered.
-            accepted.push(record.clone());
-            continue;
-        }
-        let event = receipt_id(stage, record)?;
-        append_store::bind_tenant(&mut **tx, "gateway.billing_events", &record.tenant_id).await?;
-        let inserted=append_store::fetch_scalar_optional::<String>(&mut **tx, "gateway.billing_events", sqlx::query("INSERT INTO billing_events(event_id,request_id,service_id,user_id,tenant_id,input_tokens,output_tokens,total_tokens,model,assistant_id,status,cost_amount,cost_currency,metadata,event_time) VALUES($1,$2,$3,$4,$5,0,0,0,$6,$7,'accounting_applied',NULL,'USD',$8,$9) ON CONFLICT(event_id) DO NOTHING RETURNING event_id")
-            .bind(&event).bind(&record.request_id).bind(if record.service_id.is_empty(){"unattributed_service"}else{&record.service_id}).bind(&record.user_id).bind(&record.tenant_id).bind(&record.model).bind(&record.assistant_id)
-            .bind(json!({"event":"usage_accounting_stage_receipt_v1","stage":stage.name(),"observation":record.metadata.get(OBSERVATION)})).bind(record.timestamp)).await?;
-        if inserted.is_some() {
-            accepted.push(record.clone());
+            accepted_indexed.push((idx, record.clone()));
         } else {
-            // Do not treat an unrelated or malformed colliding event as proof.
-            let valid:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM billing_events WHERE event_id=$1 AND request_id=$2 AND tenant_id=$3 AND user_id=$4 AND status='accounting_applied' AND metadata->>'event'='usage_accounting_stage_receipt_v1' AND metadata->>'stage'=$5)").bind(&event).bind(&record.request_id).bind(&record.tenant_id).bind(&record.user_id).bind(stage.name()).fetch_one(&mut **tx).await?;
-            if !valid {
-                return Err(UsageRecorderError::InvalidAccountingDelta);
-            }
+            v1_records.push((idx, record));
         }
     }
-    Ok(accepted)
+
+    if !v2_records.is_empty() {
+        claim_v2_cumulative_batch(tx, stage, &v2_records, &mut accepted_indexed).await?;
+    }
+    if !v1_records.is_empty() {
+        claim_v1_legacy_batch(tx, stage, &v1_records, &mut accepted_indexed).await?;
+    }
+
+    accepted_indexed.sort_by_key(|(idx, _)| *idx);
+    Ok(accepted_indexed.into_iter().map(|(_, r)| r).collect())
 }
 type UsageFutureResult<T> = Result<T, UsageRecorderError>;
 pub(crate) fn v2_cumulative_delta(
@@ -186,46 +256,215 @@ pub(crate) fn v2_cumulative_delta(
         Ok(Some(delta))
     }
 }
-async fn claim_v2_cumulative(
+async fn claim_v2_cumulative_batch(
     tx: &mut sqlx::Transaction<'_, Postgres>,
     stage: AccountingStage,
-    record: &UsageRecord,
-) -> UsageFutureResult<Option<UsageRecord>> {
-    let current: UsageRecord = serde_json::from_value(
-        record
-            .metadata
-            .get(V2_CUMULATIVE)
-            .cloned()
-            .ok_or(UsageRecorderError::InvalidAccountingDelta)?,
-    )
-    .map_err(|_| UsageRecorderError::InvalidAccountingDelta)?;
-    if current.identity().is_none() || current.request_identity() != record.request_identity() {
-        return Err(UsageRecorderError::InvalidAccountingDelta);
+    records: &[(usize, &UsageRecord)],
+    accepted: &mut Vec<(usize, UsageRecord)>,
+) -> UsageFutureResult<()> {
+    let mut lock_keys = std::collections::BTreeSet::<String>::new();
+    let mut by_tenant: BTreeMap<String, Vec<(usize, UsageRecord)>> = BTreeMap::new();
+
+    for &(idx, record) in records {
+        let current: UsageRecord = serde_json::from_value(
+            record
+                .metadata
+                .get(V2_CUMULATIVE)
+                .cloned()
+                .ok_or(UsageRecorderError::InvalidAccountingDelta)?,
+        )
+        .map_err(|_| UsageRecorderError::InvalidAccountingDelta)?;
+        if current.identity().is_none() || current.request_identity() != record.request_identity() {
+            return Err(UsageRecorderError::InvalidAccountingDelta);
+        }
+        let lock = serde_json::to_string(&(current.request_identity(), stage.name()))
+            .map_err(|_| UsageRecorderError::InvalidAccountingDelta)?;
+        lock_keys.insert(lock);
+        by_tenant
+            .entry(current.tenant_id.clone())
+            .or_default()
+            .push((idx, current));
     }
-    let lock = serde_json::to_string(&(current.request_identity(), stage.name()))
-        .map_err(|_| UsageRecorderError::InvalidAccountingDelta)?;
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))")
-        .bind(lock)
-        .execute(&mut **tx)
-        .await?;
-    append_store::bind_tenant(
-        &mut **tx,
-        "gateway.price_book_v2_accounting_checkpoints",
-        &current.tenant_id,
+
+    let sorted_locks: Vec<String> = lock_keys.into_iter().collect();
+    sqlx::query(
+        "WITH ordered_locks AS MATERIALIZED (
+            SELECT DISTINCT hashtextextended(lock_key, 0) AS k
+            FROM UNNEST($1::text[]) AS t(lock_key)
+            ORDER BY 1
+        )
+        SELECT pg_advisory_xact_lock(k) FROM ordered_locks",
     )
+    .bind(&sorted_locks)
+    .execute(&mut **tx)
     .await?;
-    let previous:Option<Value>=sqlx::query_scalar("SELECT observation FROM gateway.price_book_v2_accounting_checkpoints WHERE tenant_id=$1 AND request_id=$2 AND service_id=$3 AND request_type=$4 AND stage=$5 FOR UPDATE")
-        .bind(&current.tenant_id).bind(&current.request_id).bind(&current.service_id).bind(&current.request_type).bind(stage.name()).fetch_optional(&mut **tx).await?;
-    let previous: Option<UsageRecord> = previous
-        .map(serde_json::from_value)
-        .transpose()
-        .map_err(|_| UsageRecorderError::InvalidAccountingDelta)?;
-    let delta = v2_cumulative_delta(&current, previous.as_ref())?;
-    let mut merged = previous.unwrap_or_else(|| current.clone());
-    merge_idempotent_record(&mut merged, &current);
-    append_store::execute(&mut **tx, "gateway.price_book_v2_accounting_checkpoints", sqlx::query("INSERT INTO gateway.price_book_v2_accounting_checkpoints(tenant_id,request_id,service_id,request_type,stage,observation) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(tenant_id,request_id,service_id,request_type,stage) DO UPDATE SET observation=EXCLUDED.observation,updated_at=CURRENT_TIMESTAMP")
-        .bind(&current.tenant_id).bind(&current.request_id).bind(&current.service_id).bind(&current.request_type).bind(stage.name()).bind(serde_json::to_value(merged).map_err(|_|UsageRecorderError::InvalidAccountingDelta)?)).await?;
-    Ok(delta)
+
+    for (tenant_id, group) in by_tenant {
+        append_store::bind_tenant(&mut **tx, CHECKPOINT_FAMILY, &tenant_id).await?;
+
+        let unique_keys: std::collections::BTreeSet<(&str, &str, &str)> = group
+            .iter()
+            .map(|(_, r)| {
+                (
+                    r.request_id.as_str(),
+                    r.service_id.as_str(),
+                    r.request_type.as_str(),
+                )
+            })
+            .collect();
+        let mut request_ids = Vec::with_capacity(unique_keys.len());
+        let mut service_ids = Vec::with_capacity(unique_keys.len());
+        let mut request_types = Vec::with_capacity(unique_keys.len());
+        for (req_id, svc_id, req_type) in unique_keys {
+            request_ids.push(req_id);
+            service_ids.push(svc_id);
+            request_types.push(req_type);
+        }
+
+        let existing_rows: Vec<(String, String, String, Value)> = sqlx::query_as(
+            "SELECT c.request_id, c.service_id, c.request_type, c.observation
+             FROM gateway.price_book_v2_accounting_checkpoints c
+             JOIN UNNEST($2::text[], $3::text[], $4::text[]) AS k(request_id, service_id, request_type)
+               ON c.request_id = k.request_id
+              AND c.service_id = k.service_id
+              AND c.request_type = k.request_type
+             WHERE c.tenant_id = $1
+               AND c.stage = $5
+             ORDER BY c.tenant_id, c.request_id, c.service_id, c.request_type, c.stage
+             FOR UPDATE OF c",
+        )
+        .bind(&tenant_id)
+        .bind(&request_ids)
+        .bind(&service_ids)
+        .bind(&request_types)
+        .bind(stage.name())
+        .fetch_all(&mut **tx)
+        .await?;
+
+        let mut checkpoints: HashMap<CheckpointKey, UsageRecord> =
+            HashMap::with_capacity(existing_rows.len());
+        for (req_id, svc_id, req_type, raw_obs) in existing_rows {
+            let parsed: UsageRecord = serde_json::from_value(raw_obs)
+                .map_err(|_| UsageRecorderError::InvalidAccountingDelta)?;
+            checkpoints.insert((req_id, svc_id, req_type), parsed);
+        }
+
+        let mut upserts: BTreeMap<CheckpointKey, UsageRecord> = BTreeMap::new();
+        for (idx, current) in group {
+            let key = (
+                current.request_id.clone(),
+                current.service_id.clone(),
+                current.request_type.clone(),
+            );
+            let previous = checkpoints.get(&key);
+            if let Some(delta) = v2_cumulative_delta(&current, previous)? {
+                accepted.push((idx, delta));
+            }
+            let mut merged = previous.cloned().unwrap_or_else(|| current.clone());
+            merge_idempotent_record(&mut merged, &current);
+            checkpoints.insert(key.clone(), merged.clone());
+            upserts.insert(key, merged);
+        }
+
+        let serialized_rows: Vec<(CheckpointKey, Value)> = upserts
+            .into_iter()
+            .map(|(key, merged)| {
+                serde_json::to_value(merged)
+                    .map(|obs| (key, obs))
+                    .map_err(|_| UsageRecorderError::InvalidAccountingDelta)
+            })
+            .collect::<UsageFutureResult<_>>()?;
+
+        for chunk in serialized_rows.chunks(BATCH_INSERT_CHUNK_SIZE) {
+            let mut query = checkpoint_upsert_query(&tenant_id, stage, chunk);
+            append_store::execute(&mut **tx, CHECKPOINT_FAMILY, query.build()).await?;
+        }
+    }
+    Ok(())
+}
+
+async fn claim_v1_legacy_batch(
+    tx: &mut sqlx::Transaction<'_, Postgres>,
+    stage: AccountingStage,
+    records: &[(usize, &UsageRecord)],
+    accepted: &mut Vec<(usize, UsageRecord)>,
+) -> UsageFutureResult<()> {
+    let mut by_tenant: BTreeMap<&str, Vec<(usize, &UsageRecord, String)>> = BTreeMap::new();
+    for &(idx, record) in records {
+        let event_id = receipt_id(stage, record)?;
+        by_tenant
+            .entry(record.tenant_id.as_str())
+            .or_default()
+            .push((idx, record, event_id));
+    }
+
+    for (tenant_id, group) in by_tenant {
+        append_store::bind_tenant(&mut **tx, BILLING_EVENTS_FAMILY, tenant_id).await?;
+
+        let mut seen_insert = HashSet::with_capacity(group.len());
+        let mut insert_rows: Vec<(&UsageRecord, String)> = Vec::with_capacity(group.len());
+        for &(_, record, ref event_id) in &group {
+            if seen_insert.insert(event_id.as_str()) {
+                insert_rows.push((record, event_id.clone()));
+            }
+        }
+
+        let mut inserted_ids = HashSet::with_capacity(insert_rows.len());
+        for chunk in insert_rows.chunks(BATCH_INSERT_CHUNK_SIZE) {
+            let mut query = billing_event_insert_query(stage, chunk);
+            let rows: Vec<InsertedEventId> =
+                append_store::fetch_all(&mut **tx, BILLING_EVENTS_FAMILY, query.build()).await?;
+            for row in rows {
+                inserted_ids.insert(row.event_id);
+            }
+        }
+
+        let mut claimed_in_batch = HashSet::with_capacity(inserted_ids.len());
+        let mut colliding_events = Vec::new();
+        let mut colliding_requests = Vec::new();
+        let mut colliding_users = Vec::new();
+        for (idx, record, event_id) in group {
+            if inserted_ids.contains(&event_id) && claimed_in_batch.insert(event_id.clone()) {
+                accepted.push((idx, record.clone()));
+            } else {
+                colliding_events.push(event_id);
+                colliding_requests.push(record.request_id.as_str());
+                colliding_users.push(record.user_id.as_str());
+            }
+        }
+
+        if !colliding_events.is_empty() {
+            // Do not treat an unrelated or malformed colliding event as proof.
+            let all_valid: bool = sqlx::query_scalar(
+                "SELECT NOT EXISTS (
+                    SELECT 1
+                    FROM UNNEST($1::text[], $2::text[], $3::text[]) AS u(event_id, request_id, user_id)
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM billing_events b
+                        WHERE b.event_id = u.event_id
+                          AND b.request_id = u.request_id
+                          AND b.tenant_id = $4
+                          AND b.user_id = u.user_id
+                          AND b.status = 'accounting_applied'
+                          AND b.metadata->>'event' = 'usage_accounting_stage_receipt_v1'
+                          AND b.metadata->>'stage' = $5
+                    )
+                )",
+            )
+            .bind(&colliding_events)
+            .bind(&colliding_requests)
+            .bind(&colliding_users)
+            .bind(tenant_id)
+            .bind(stage.name())
+            .fetch_one(&mut **tx)
+            .await?;
+            if !all_valid {
+                return Err(UsageRecorderError::InvalidAccountingDelta);
+            }
+        }
+    }
+    Ok(())
 }
 
 pub async fn apply_in_transaction(
@@ -251,9 +490,44 @@ pub async fn apply_observed_in_transaction(
     let accepted = claim_in_transaction(tx, stage, records).await?;
     match stage {
         AccountingStage::QuotaCounters => {
-            for ((tenant, user), totals) in quota_adjustments(&accepted)? {
-                sqlx::query("UPDATE user_quotas SET current_daily_tokens=current_daily_tokens+$3,current_monthly_tokens=current_monthly_tokens+$3,current_monthly_cost_cents=current_monthly_cost_cents+$4,current_daily_requests=current_daily_requests+$5,updated_at=CURRENT_TIMESTAMP WHERE tenant_id=$1 AND user_id=$2")
-                    .bind(tenant).bind(user).bind(totals.tokens).bind(totals.cost_cents).bind(totals.requests).execute(&mut **tx).await?;
+            let adjustments = quota_adjustments(&accepted)?;
+            if !adjustments.is_empty() {
+                let mut tenants = Vec::with_capacity(adjustments.len());
+                let mut users = Vec::with_capacity(adjustments.len());
+                let mut tokens = Vec::with_capacity(adjustments.len());
+                let mut cost_cents = Vec::with_capacity(adjustments.len());
+                let mut requests = Vec::with_capacity(adjustments.len());
+                for ((tenant, user), totals) in adjustments {
+                    tenants.push(tenant);
+                    users.push(user);
+                    tokens.push(totals.tokens);
+                    cost_cents.push(totals.cost_cents);
+                    requests.push(totals.requests);
+                }
+                sqlx::query(
+                    "WITH ordered_adjustments AS MATERIALIZED (
+                        SELECT tenant_id, user_id, tokens, cost_cents, requests
+                        FROM UNNEST($1::text[], $2::text[], $3::bigint[], $4::bigint[], $5::bigint[])
+                            AS t(tenant_id, user_id, tokens, cost_cents, requests)
+                        ORDER BY tenant_id, user_id
+                    )
+                    UPDATE user_quotas AS uq
+                    SET current_daily_tokens = uq.current_daily_tokens + adj.tokens,
+                        current_monthly_tokens = uq.current_monthly_tokens + adj.tokens,
+                        current_monthly_cost_cents = uq.current_monthly_cost_cents + adj.cost_cents,
+                        current_daily_requests = uq.current_daily_requests + adj.requests,
+                        updated_at = CURRENT_TIMESTAMP
+                    FROM ordered_adjustments AS adj
+                    WHERE uq.tenant_id = adj.tenant_id
+                      AND uq.user_id = adj.user_id",
+                )
+                .bind(&tenants)
+                .bind(&users)
+                .bind(&tokens)
+                .bind(&cost_cents)
+                .bind(&requests)
+                .execute(&mut **tx)
+                .await?;
             }
         }
         AccountingStage::DailyAggregates | AccountingStage::HourlyAggregates => {
@@ -524,3 +798,7 @@ mod quarantine_conflict_tests {
         assert!(merge_failure_quarantine(&Value::Null, &safe).is_err());
     }
 }
+
+#[cfg(test)]
+#[path = "usage_stage_receipts_tests.rs"]
+mod batch_tests;
